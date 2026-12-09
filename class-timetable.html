@@ -162,10 +162,10 @@ td.today-col{outline:2px solid var(--gold);}
       <div><label>학급</label><input id="cls" placeholder="예: 1학년 7반"></div>
       <div><label>제목</label><input id="title" placeholder="우리 반 시간표"></div>
       <div><label>담임 / 학기 (아래 작게 표시)</label><input id="meta" placeholder="예: 2026학년도 2학기 · 담임 노○○"></div>
-      <div style="display:flex;gap:10px;">
+      <div style="display:flex;gap:10px;grid-column:1/-1;max-width:520px;">
         <div style="flex:1"><label>교시 수</label><select id="periods"></select></div>
         <div style="flex:1"><label>점심시간</label><select id="lunch"></select></div>
-        <div style="flex:1"><label>토요일</label><select id="sat"><option value="0">없음</option><option value="1">있음</option></select></div>
+        <select id="sat" hidden><option value="0">없음</option></select>
       </div>
     </div>
   </div>
@@ -191,7 +191,7 @@ td.today-col{outline:2px solid var(--gold);}
       
       <button class="pill solid" id="pread" disabled>사진에서 시간표 읽기</button>
     </div>
-    <p class="hint">먼저 위 기본 정보에서 교시 수와 토요일 수업 여부를 맞춰 주세요. 표가 반듯하게 보이는 사진이나 화면 캡처가 좋아요.</p>
+    <p class="hint">먼저 위 기본 정보에서 교시 수를 맞춰 주세요. 표가 반듯하게 보이는 사진이나 화면 캡처가 좋아요.</p>
     <div id="photoOptions" hidden>
       <div class="photo-preview"><canvas id="photoCanvas" aria-label="시간표 사진 및 영역 선택"></canvas></div>
       <p class="hint">자동 인식이 어긋나면 사진에서 과목 칸만 드래그하여 선택하고 다시 읽어 주세요. 요일 제목과 교시 번호는 제외해 주세요.</p>
@@ -280,7 +280,7 @@ function renderSelects(){
   let o='<option value="0">표시 안 함</option>';
   for(let i=1;i<S.periods;i++)o+=`<option value="${i}">${i}교시 뒤</option>`;
   $('lunch').innerHTML=o; if(S.lunch>=S.periods)S.lunch=0; $('lunch').value=S.lunch;
-  $('sat').value=S.sat;
+  S.sat=0;$('sat').value=0;
   $('cls').value=S.cls;$('title').value=S.title;$('meta').value=S.meta;
 }
 function renderChips(){
@@ -702,7 +702,7 @@ $('importVerified').onchange=async e=>{
     const j=JSON.parse(await f.text()),n=Number(j.days),p=Number(j.periods);
     if(j.format!=='NOHclass-timetable-v1'||![5,6].includes(n)||![5,6,7,8].includes(p)||!Array.isArray(j.cells)||j.cells.length!==n||!j.cells.every(col=>Array.isArray(col)&&col.length===p&&col.every(v=>typeof v==='string'&&v.length<=300)))throw Error('지원하지 않는 시간표 파일이에요.');
     if((Object.keys(S.cells).length)&&!confirm('기존 시간표 대신 파일의 시간표를 불러올까요?'))return;
-    S.periods=p;S.sat=n===6?1:0;S.lunch=Number(j.lunch)>0&&Number(j.lunch)<p?Number(j.lunch):0;
+    S.periods=p;S.sat=0;S.lunch=Number(j.lunch)>0&&Number(j.lunch)<p?Number(j.lunch):0;
     if(typeof j.cls==='string')S.cls=j.cls.slice(0,60);
     if(typeof j.title==='string')S.title=j.title.slice(0,80);
     if(Array.isArray(j.times)&&j.times.length===p&&j.times.every(t=>/^([01]\d|2[0-3]):[0-5]\d$/.test(t))){S.times=j.times.slice();S.start=j.times[0];S.duration=Number(j.duration)===50?50:45;S.autoTime=false;}
