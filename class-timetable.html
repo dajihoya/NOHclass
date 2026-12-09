@@ -163,6 +163,8 @@ td.today-col{outline:2px solid var(--gold);}
       <p class="hint">자동 인식이 어긋나면 사진에서 과목 칸만 드래그하여 선택하고 다시 읽어 주세요. 요일 제목과 교시 번호는 제외해 주세요.</p>
       <div class="photo-tools"><button class="pill" id="clearCrop" type="button">자동 영역으로</button><label><input type="checkbox" id="photoLunch"> 선택 영역에 점심시간 행 포함</label></div>
     </div>
+    <div class="photo-tools"><label for="ocrLanguage">인식 언어</label><select id="ocrLanguage" style="width:auto;max-width:100%;font-size:15px"><option value="kor">한글 우선 (추천)</option><option value="kor+eng">한글 + 영어</option></select></div>
+    <p class="hint">작은 글씨를 확대하고 표 선을 정리한 뒤 읽어요. 정확도가 낮은 칸은 다시 읽으며, 사람 이름을 임의로 바꾸지 않아요.</p>
     <p id="pmsg" role="status" aria-live="polite"></p>
     <button class="pill" id="editImported" type="button">현재 칸 내용 수정</button>
     <div id="ocrReview" hidden><h3>인식 결과 확인</h3><p class="hint">과목명, 선생님 이름 등 원본의 각 칸에 있는 글씨를 모두 넣어요. 줄바꿈을 포함해 직접 고칠 수 있어요. 기존 시간표는 적용할 때만 바뀝니다.</p><div id="ocrGrid" class="ocr-grid"></div><button class="pill solid" id="applyOCR" type="button">확인한 시간표 적용</button></div>
@@ -346,7 +348,7 @@ $('pfile').onchange=async e=>{
   const url=URL.createObjectURL(f);
   try{
     const img=new Image();await new Promise((res,rej)=>{img.onload=res;img.onerror=rej;img.src=url;});
-    const ratio=Math.min(1,2400/Math.max(img.naturalWidth,img.naturalHeight));
+    const ratio=Math.min(1,3600/Math.max(img.naturalWidth,img.naturalHeight));
     photoSource=document.createElement('canvas');photoSource.width=Math.max(1,Math.round(img.naturalWidth*ratio));photoSource.height=Math.max(1,Math.round(img.naturalHeight*ratio));
     const ctx=photoSource.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,photoSource.width,photoSource.height);ctx.drawImage(img,0,0,photoSource.width,photoSource.height);
     $('photoOptions').hidden=false;drawPhoto();$('pread').disabled=false;$('pmsg').textContent='사진 준비 완료! 사진에서 시간표 읽기를 눌러 주세요.';
@@ -450,26 +452,65 @@ function cellLines(words){
   }
   return lines.sort((a,b)=>a.y-b.y).map(l=>l.words.sort((a,b)=>center(a).x-center(b).x).map(z=>z.text).join(' ').trim()).filter(Boolean).join('\n');
 }
+function enhanceTile(tile,binary=false){
+  const out=document.createElement('canvas');out.width=tile.width;out.height=tile.height;
+  const ctx=out.getContext('2d',{willReadFrequently:true});ctx.drawImage(tile,0,0);
+  const im=ctx.getImageData(0,0,out.width,out.height),d=im.data,w=out.width,h=out.height;
+  const gray=new Uint8Array(w*h),hist=new Uint32Array(256);
+  for(let i=0,j=0;i<d.length;i+=4,j++){const v=Math.round(.299*d[i]+.587*d[i+1]+.114*d[i+2]);gray[j]=v;hist[v]++;}
+  function percentile(p){let n=0;for(let i=0;i<256;i++){n+=hist[i];if(n>=gray.length*p)return i;}return 255;}
+  const lo=percentile(.015),hi=percentile(.93),range=Math.max(45,hi-lo);
+  for(let j=0;j<gray.length;j++)gray[j]=Math.max(0,Math.min(255,Math.round((gray[j]-lo)*255/range)));
+  // Remove continuous table rules only near the edges; preserve interior Korean strokes.
+  const edgeX=Math.max(12,Math.floor(w*.055)),edgeY=Math.max(12,Math.floor(h*.055));
+  for(let y=0;y<h;y++)if(y<edgeY||y>=h-edgeY){let dark=0;for(let x=0;x<w;x++)if(gray[y*w+x]<130)dark++;if(dark>w*.58)for(let x=0;x<w;x++)gray[y*w+x]=255;}
+  for(let x=0;x<w;x++)if(x<edgeX||x>=w-edgeX){let dark=0;for(let y=0;y<h;y++)if(gray[y*w+x]<130)dark++;if(dark>h*.58)for(let y=0;y<h;y++)gray[y*w+x]=255;}
+  if(binary){
+    const stride=w+1,ii=new Float64Array(stride*(h+1));
+    for(let y=1;y<=h;y++){let sum=0;for(let x=1;x<=w;x++){sum+=gray[(y-1)*w+x-1];ii[y*stride+x]=ii[(y-1)*stride+x]+sum;}}
+    const rr=Math.max(12,Math.round(Math.min(w,h)*.065));
+    for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+      const x0=Math.max(0,x-rr),x1=Math.min(w,x+rr+1),y0=Math.max(0,y-rr),y1=Math.min(h,y+rr+1);
+      const avg=(ii[y1*stride+x1]-ii[y0*stride+x1]-ii[y1*stride+x0]+ii[y0*stride+x0])/((x1-x0)*(y1-y0));
+      const v=gray[y*w+x]<avg-13?0:255,i=(y*w+x)*4;d[i]=d[i+1]=d[i+2]=v;
+    }
+  }else for(let j=0;j<gray.length;j++){const i=j*4;d[i]=d[i+1]=d[i+2]=gray[j];}
+  ctx.putImageData(im,0,0);return out;
+}
+function normalizeOCR(t){return String(t||'').replace(/\r/g,'').split('\n').map(s=>s.trim()).filter(Boolean).join('\n');}
+function ocrCandidate(data){const text=normalizeOCR(data.text);return {text,confidence:Number(data.confidence)||0,lines:text?text.split('\n').length:0};}
+function candidateScore(c,expected){if(!c.text)return -1000;return c.confidence-12*Math.max(0,expected-c.lines);}
 async function makeDraft(src,words,grid,n,p,worker){
   const cells=Array.from({length:n},()=>Array(p).fill(''));
   const total=n*p;let done=0;
-  await worker.setParameters({tessedit_pageseg_mode:'6',preserve_interword_spaces:'1'});
+  await worker.setParameters({tessedit_pageseg_mode:'6',preserve_interword_spaces:'1',user_defined_dpi:'300'});
   for(let q=0;q<p;q++)for(let d=0;d<n;d++){
-    const row=q+(grid.skip>=0&&q>=grid.skip?1:0);
-    const yr=grid.rowBounds?grid.rowBounds[q]:[grid.y[row],grid.y[row+1]];
+    const row=q+(grid.skip>=0&&q>=grid.skip?1:0),yr=grid.rowBounds?grid.rowBounds[q]:[grid.y[row],grid.y[row+1]];
     const x0=grid.x[d],x1=grid.x[d+1],y0=yr[0],y1=yr[1];
     const ws=words.filter(z=>{const a=center(z);return a.x>=x0&&a.x<x1&&a.y>=y0&&a.y<y1;});
-    const fallback=cellLines(ws);
-    const tile=document.createElement('canvas'),pad=3;
+    const fallback=cellLines(ws),expected=fallback?fallback.split('\n').length:0;
+    const tile=document.createElement('canvas'),pad=Math.max(2,Math.min(5,Math.floor(Math.min(x1-x0,y1-y0)*.025)));
     const w=Math.max(1,Math.floor(x1-x0)-pad*2),h=Math.max(1,Math.floor(y1-y0)-pad*2);
-    const scale=Math.max(1,Math.min(3,150/h));
-    tile.width=Math.ceil(w*scale)+20;tile.height=Math.ceil(h*scale)+20;
-    const ctx=tile.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,tile.width,tile.height);
-    ctx.drawImage(src,x0+pad,y0+pad,w,h,10,10,w*scale,h*scale);
-    let raw='';
-    try{const {data}=await worker.recognize(tile);raw=String(data.text||'').replace(/\r/g,'').split('\n').map(s=>s.trim()).filter(Boolean).join('\n');}catch(e){}
-    cells[d][q]=raw||fallback;
-    done++;$('pmsg').textContent='칸별 글씨 읽는 중… '+done+'/'+total;
+    const scale=Math.max(1,Math.min(6,Math.max(360/h,360/w),1200/Math.max(w,h)));
+    tile.width=Math.ceil(w*scale)+40;tile.height=Math.ceil(h*scale)+40;
+    const ctx=tile.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,tile.width,tile.height);ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
+    ctx.drawImage(src,x0+pad,y0+pad,w,h,20,20,w*scale,h*scale);
+    let best={text:'',confidence:0,lines:0};
+    try{
+      const first=ocrCandidate((await worker.recognize(enhanceTile(tile))).data);best=first;
+      if(first.confidence<82||first.lines<expected||!first.text){
+        const retry=ocrCandidate((await worker.recognize(enhanceTile(tile,true))).data);
+        if(candidateScore(retry,expected)>candidateScore(best,expected))best=retry;
+      }
+      if(best.lines<expected||(!best.text&&fallback)){
+        await worker.setParameters({tessedit_pageseg_mode:'11'});
+        try{const retry=ocrCandidate((await worker.recognize(tile)).data);if(candidateScore(retry,expected)>candidateScore(best,expected))best=retry;}
+        finally{await worker.setParameters({tessedit_pageseg_mode:'6'});}
+      }
+    }catch(e){}
+    // Keep the full-cell reading; if it missed lines that the page pass found, use the page reading instead.
+    cells[d][q]=best.text&&(best.lines>=expected||!fallback)?best.text:fallback||best.text;
+    done++;$('pmsg').textContent='한글 칸별 인식 중… '+done+'/'+total;
   }return cells;
 }
 function showReview(cells,n,p){
@@ -491,11 +532,11 @@ $('pread').onclick=async()=>{
   try{
     const src=document.createElement('canvas'),b=crop||{x:0,y:0,w:photoSource.width,h:photoSource.height};src.width=Math.max(1,Math.round(b.w));src.height=Math.max(1,Math.round(b.h));src.getContext('2d').drawImage(photoSource,b.x,b.y,b.w,b.h,0,0,src.width,src.height);
     $('pmsg').textContent='한글 문자 인식 도구 준비 중…';
-    worker=await Tesseract.createWorker('kor+eng',1,{logger:m=>{if(m.status==='recognizing text')$('pmsg').textContent='사진 읽는 중… '+Math.round(m.progress*100)+'%';}});
+    worker=await Tesseract.createWorker($('ocrLanguage').value,1,{logger:m=>{if(m.status==='loading language traineddata')$('pmsg').textContent='한글 학습 자료 준비 중… '+Math.round(m.progress*100)+'%';}});
     await worker.setParameters({tessedit_pageseg_mode:'11'});
     const {data}=await worker.recognize(src);
     const words=(data.words||[]).filter(z=>z.bbox&&z.text&&z.text.trim());
-    if(!words.length)throw Error('글자를 읽지 못했어요. 더 선명한 사진으로 시도해 주세요.');
+    if(!words.length&&!manual)throw Error('글자를 읽지 못했어요. 사진에서 과목 칸 영역을 직접 선택한 뒤 다시 읽어 주세요.');
     const grid=inferGrid(src,words,n,p,S.lunch,manual);
     if(!grid){$('pmsg').textContent='표의 경계를 자동으로 찾지 못했어요. 사진에서 과목 칸 영역을 드래그한 뒤 다시 읽어 주세요.';return;}
     const cells=await makeDraft(src,words,grid,n,p,worker);showReview(cells,n,p);
