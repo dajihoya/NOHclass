@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>학급 시간표 만들기</title>
+<meta name="claude:search" content="학급 게시용 시간표를 만드는 도구. 과목을 고르고 요일·교시 칸을 눌러 채우면 색깔별로 정리된 시간표가 만들어지고, 이미지로 저장해 인쇄하거나 게시할 수 있다. 초록·크림 단색의 깔끔한 디자인. 시간표 생성기, 수업 시간표.">
+
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap">
+<style>
+@font-face{font-family:'IsYun';src:url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_2202-2@1.0/LeeSeoyun.woff') format('woff');font-weight:normal;font-display:swap;}
+:root{--green:#00704A;--dark:#1E3932;--cream:#F2F0EB;--gold:#CBA258;--line:#DDD8CC;--ink:#2B2B2B;}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+body{margin:0;background:var(--cream);color:var(--ink);font-family:'IsYun','Gowun Dodum',sans-serif;}
+.wrap{max-width:1100px;margin:0 auto;padding:22px 20px 40px;}
+header{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:16px;}
+.tag{display:inline-block;background:var(--gold);color:#fff;border-radius:999px;padding:3px 12px;font-size:14px;}
+h1{margin:6px 0 2px;font-size:30px;color:var(--dark);}
+.sub{margin:0;color:#6b6b6b;font-size:16px;}
+.btns{display:flex;gap:8px;flex-wrap:wrap;}
+.pill{border:1.5px solid var(--green);background:#fff;color:var(--green);border-radius:999px;padding:9px 18px;font-family:inherit;font-size:16px;cursor:pointer;}
+.pill.solid{background:var(--green);color:#fff;}
+.card{background:#fff;border:1.5px solid var(--line);border-radius:18px;padding:18px;margin-bottom:16px;}
+.card h2{margin:0 0 12px;font-size:20px;color:var(--dark);display:flex;align-items:center;gap:8px;}
+.num{background:var(--green);color:#fff;border-radius:999px;width:26px;height:26px;display:inline-flex;align-items:center;justify-content:center;font-size:15px;}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;}
+label{font-size:15px;color:#555;display:block;margin-bottom:4px;}
+input,select{width:100%;font-family:inherit;font-size:17px;padding:9px 12px;border:1.5px solid var(--line);border-radius:12px;background:#fff;color:var(--ink);}
+input:focus,select:focus{outline:none;border-color:var(--green);}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px;}
+.chip{border:2px solid transparent;border-radius:999px;padding:8px 14px;font-family:inherit;font-size:17px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;}
+.chip.on{border-color:var(--dark);box-shadow:0 0 0 2px #fff inset;}
+.chip .x{font-size:13px;opacity:.55;padding-left:2px;}
+.chip.eraser{background:#fff;border:2px dashed #bbb;color:#777;}
+.chip.eraser.on{border-style:solid;border-color:var(--dark);color:var(--dark);}
+.addrow{display:flex;gap:8px;margin-top:12px;}
+.addrow input{flex:1;}
+.hint{font-size:14px;color:#888;margin:10px 0 0;}
+.times{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;}
+.times div{display:flex;align-items:center;gap:6px;font-size:15px;}
+.times input{padding:7px 8px;font-size:15px;}
+/* 사진으로 만들기 */
+.photo{display:flex;gap:14px;align-items:center;flex-wrap:wrap;}
+.photo img{max-height:120px;max-width:180px;border-radius:12px;border:1.5px solid var(--line);display:none;}
+.drop{flex:1;min-width:220px;border:2px dashed var(--gold);border-radius:16px;padding:18px;text-align:center;color:#9a7a3c;cursor:pointer;background:#FFFCF4;font-size:17px;}
+#pmsg{font-size:15px;color:var(--green);margin:10px 0 0;min-height:1em;}
+/* 게시용 시간표 (귀엽게) */
+#poster{position:relative;background:#FFFDF8;border:3px dashed #E8D7B0;border-radius:28px;padding:30px 26px 22px;overflow:hidden;}
+.deco{position:absolute;pointer-events:none;}
+.p-head{text-align:center;margin-bottom:16px;position:relative;}
+.p-cls{display:inline-block;background:#E3F1E8;color:var(--green);border:2px solid #BFDCCB;border-radius:999px;padding:4px 18px;font-size:18px;font-family:'Jua','IsYun',sans-serif;}
+.p-title{font-size:40px;color:var(--dark);margin:8px 0 2px;font-family:'Jua','IsYun',sans-serif;letter-spacing:1px;}
+.p-title .dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--gold);margin:0 10px;vertical-align:middle;}
+.p-meta{color:#9a8f7e;font-size:16px;}
+table{width:100%;border-collapse:separate;border-spacing:7px;table-layout:fixed;position:relative;}
+th{background:transparent;font-weight:normal;padding:2px 0 4px;}
+th span{display:inline-block;width:48px;height:48px;line-height:48px;border-radius:50%;font-size:22px;font-family:'Jua','IsYun',sans-serif;color:#fff;}
+th.corner{background:transparent;}
+td{height:70px;text-align:center;border-radius:20px;font-size:24px;background:#F4F1EA;cursor:pointer;user-select:none;transition:transform .1s;font-family:'Jua','IsYun',sans-serif;border-bottom:4px solid rgba(0,0,0,.06);}
+td:active{transform:scale(.94);}
+td.per{background:transparent;border:none;cursor:default;font-size:19px;color:var(--dark);line-height:1.15;}
+td.per small{display:block;font-size:12px;color:#aaa;margin-top:2px;font-family:'Gowun Dodum',sans-serif;}
+tr.lunch td{height:42px;background:#FFF1D6;color:#b0812f;font-size:19px;cursor:default;border-radius:999px;border:none;}
+td.today-col{outline:2px solid var(--gold);}
+.p-foot{display:flex;justify-content:space-between;color:#999;font-size:14px;margin-top:10px;}
+@media print{
+  @page{size:A4 landscape;margin:10mm;}
+  body{background:#fff;}
+  .wrap{padding:0;max-width:none;}
+  header,.card,.noprint{display:none!important;}
+  #poster{border:none;padding:0;}
+  td.today-col{outline:none;}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <span class="tag">학급 운영</span>
+      <h1>학급 시간표 만들기</h1>
+      <p class="sub">과목을 고르고 칸을 톡톡 눌러 채우면 게시용 시간표가 완성돼요</p>
+    </div>
+    <div class="btns">
+      <button class="pill" id="resetBtn">새로 만들기</button>
+      <button class="pill solid" id="imgBtn">이미지로 저장 (인쇄·게시용)</button>
+    </div>
+  </header>
+
+  <div class="card" id="photoCard" style="display:none">
+    <h2><span class="num">+</span>사진으로 한 번에 만들기</h2>
+    <div class="photo">
+      <label class="drop" for="pfile">시간표 사진을 찍거나 골라 주세요<br><small style="color:#b59a60">(교무 시간표, 종이 시간표 사진 모두 괜찮아요)</small></label>
+      <input type="file" id="pfile" accept="image/*" style="display:none">
+      <img id="pprev" alt="고른 사진">
+      <button class="pill solid" id="pread" disabled>사진에서 시간표 읽기</button>
+    </div>
+    <p id="pmsg"></p>
+  </div>
+
+  <div class="card">
+    <h2><span class="num">1</span>기본 정보</h2>
+    <div class="grid2">
+      <div><label>학급</label><input id="cls" placeholder="예: 1학년 7반"></div>
+      <div><label>제목</label><input id="title" placeholder="우리 반 시간표"></div>
+      <div><label>담임 / 학기 (아래 작게 표시)</label><input id="meta" placeholder="예: 2026학년도 2학기 · 담임 노○○"></div>
+      <div style="display:flex;gap:10px;">
+        <div style="flex:1"><label>교시 수</label><select id="periods"></select></div>
+        <div style="flex:1"><label>점심시간</label><select id="lunch"></select></div>
+        <div style="flex:1"><label>토요일</label><select id="sat"><option value="0">없음</option><option value="1">있음</option></select></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2><span class="num">2</span>과목 고르고 칸 채우기</h2>
+    <div class="chips" id="chips"></div>
+    <div class="addrow">
+      <input id="newSub" placeholder="과목 추가 (예: 진로, 스포츠)">
+      <button class="pill solid" id="addBtn">추가</button>
+    </div>
+    <p class="hint">과목을 하나 고른 뒤 아래 시간표 칸을 누르면 그 과목이 들어가요. 같은 칸을 한 번 더 누르면 지워져요. 과목 옆 ✕를 누르면 목록에서 빠져요.</p>
+  </div>
+
+  <div class="card">
+    <h2><span class="num">3</span>교시별 시간 <span style="font-size:14px;color:#999;font-weight:normal">(비워 두면 표시 안 함)</span></h2>
+    <div class="times" id="times"></div>
+  </div>
+
+  <div id="poster">
+    <svg class="deco" style="top:14px;left:18px" width="46" height="46" viewBox="0 0 24 24"><path d="M12 2l2.9 6.3 6.9.7-5.2 4.6 1.5 6.8L12 17l-6.1 3.4 1.5-6.8L2.2 9l6.9-.7z" fill="#F3D27A"/></svg>
+    <svg class="deco" style="top:52px;left:64px" width="20" height="20" viewBox="0 0 24 24"><path d="M12 2l2.9 6.3 6.9.7-5.2 4.6 1.5 6.8L12 17l-6.1 3.4 1.5-6.8L2.2 9l6.9-.7z" fill="#BFDCCB"/></svg>
+    <svg class="deco" style="top:16px;right:20px" width="74" height="44" viewBox="0 0 74 44"><path d="M18 40a14 14 0 0 1-2-27.8A18 18 0 0 1 50 9a13 13 0 0 1 8 31z" fill="#E6EEF6"/><circle cx="30" cy="27" r="2.2" fill="#6b7b8c"/><circle cx="44" cy="27" r="2.2" fill="#6b7b8c"/><path d="M33 32q4 3 8 0" stroke="#6b7b8c" stroke-width="2" fill="none" stroke-linecap="round"/><circle cx="26" cy="31" r="2.5" fill="#F7C9C2"/><circle cx="48" cy="31" r="2.5" fill="#F7C9C2"/></svg>
+    <div class="p-head">
+      <span class="p-cls" id="pCls">1학년 7반</span>
+      <div class="p-title" id="pTitle">우리 반 시간표</div>
+      <div class="p-meta" id="pMeta"></div>
+    </div>
+    <table id="tt"></table>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script>
+const PALETTE=['#DCEBE3','#F6E3C6','#E4E0F1','#F7D9D4','#D6E6F2','#EFE6C8','#E2ECD0','#F1DCE8','#D9EDEC','#EADFD3','#E6E6E6','#F3E1CC'];
+const INK=['#1E5A43','#8A5A16','#4E4382','#9A3F33','#2F5E85','#7A6620','#4C6B23','#8A3D68','#2C6E6A','#6E5340','#555555','#94592A'];
+const DAYS=['월','화','수','목','금','토'];
+const DEFAULT_SUBS=['국어','영어','수학','과학','사회','역사','도덕','체육','음악','미술','기술·가정','정보','창체','자율','동아리'];
+const DEF_TIMES=['08:50','09:45','10:40','11:35','13:20','14:15','15:10'];
+let S, brush=0;
+
+function fresh(){
+  return {cls:'',title:'',meta:'',periods:6,lunch:4,sat:0,
+    subs:DEFAULT_SUBS.map((n,i)=>({n,c:i%PALETTE.length})),
+    cells:{}, times:DEF_TIMES.slice()};
+}
+function load(){try{const v=localStorage.getItem('classTimetable');if(v)return JSON.parse(v);}catch(e){}return fresh();}
+function save(){try{localStorage.setItem('classTimetable',JSON.stringify(S));}catch(e){}}
+S=load();
+
+const $=id=>document.getElementById(id);
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function nextColor(){const used=S.subs.map(s=>s.c);for(let i=0;i<PALETTE.length;i++)if(!used.includes(i))return i;return S.subs.length%PALETTE.length;}
+function subByName(n){return S.subs.find(s=>s.n===n);}
+
+function renderSelects(){
+  $('periods').innerHTML=[5,6,7,8].map(n=>`<option value="${n}">${n}교시</option>`).join('');
+  $('periods').value=S.periods;
+  let o='<option value="0">표시 안 함</option>';
+  for(let i=1;i<S.periods;i++)o+=`<option value="${i}">${i}교시 뒤</option>`;
+  $('lunch').innerHTML=o; if(S.lunch>=S.periods)S.lunch=0; $('lunch').value=S.lunch;
+  $('sat').value=S.sat;
+  $('cls').value=S.cls;$('title').value=S.title;$('meta').value=S.meta;
+}
+function renderChips(){
+  let h=S.subs.map((s,i)=>`<button class="chip ${brush===i?'on':''}" data-i="${i}" style="background:${PALETTE[s.c]};color:${INK[s.c]}">${esc(s.n)}<span class="x" data-del="${i}">✕</span></button>`).join('');
+  h+=`<button class="chip eraser ${brush===-1?'on':''}" data-i="-1">지우개</button>`;
+  $('chips').innerHTML=h;
+}
+function renderTimes(){
+  let h='';
+  for(let p=0;p<S.periods;p++)h+=`<div>${p+1}교시<input type="time" data-t="${p}" value="${S.times[p]||''}"></div>`;
+  $('times').innerHTML=h;
+}
+function renderTable(){
+  const days=DAYS.slice(0,S.sat?6:5);
+  const today=new Date().getDay()-1;
+  let h='<colgroup><col style="width:11%">'+days.map(()=>'<col>').join('')+'</colgroup>';
+  const DC=['#E89A8F','#E8B65C','#7DBB95','#7FA8D6','#A895D1','#D98FB4'];
+  h+='<tr><th class="corner"></th>'+days.map((d,i)=>`<th><span style="background:${DC[i]}">${d}</span></th>`).join('')+'</tr>';
+  for(let p=0;p<S.periods;p++){
+    h+=`<tr><td class="per">${p+1}교시${S.times[p]?`<small>${S.times[p]}</small>`:''}</td>`;
+    days.forEach((d,di)=>{
+      const v=S.cells[di+'-'+p]||'';const s=subByName(v);
+      const st=s?`background:${PALETTE[s.c]};color:${INK[s.c]}`:(v?'background:#EEE;color:#555':'');
+      h+=`<td data-k="${di}-${p}" class="${di===today?'today-col':''}" style="${st}">${esc(v)}</td>`;
+    });
+    h+='</tr>';
+    if(S.lunch&&p===S.lunch-1)h+=`<tr class="lunch"><td colspan="${days.length+1}">점심시간</td></tr>`;
+  }
+  $('tt').innerHTML=h;
+  $('pCls').textContent=S.cls||'1학년 7반';
+  $('pCls').style.display=S.cls||true?'':'none';
+  $('pTitle').textContent=S.title||'우리 반 시간표';
+  $('pTitle').insertAdjacentHTML('afterbegin','<span class="dot"></span>');
+  $('pTitle').insertAdjacentHTML('beforeend','<span class="dot"></span>');
+  $('pMeta').textContent=S.meta;
+}
+function all(){renderSelects();renderChips();renderTimes();renderTable();}
+
+$('chips').addEventListener('click',e=>{
+  const del=e.target.dataset.del;
+  if(del!==undefined){e.stopPropagation();const n=S.subs[+del].n;
+    if(!confirmLike(n))return;
+    S.subs.splice(+del,1);brush=0;save();renderChips();renderTable();return;}
+  const b=e.target.closest('.chip');if(!b)return;brush=+b.dataset.i;renderChips();
+});
+function confirmLike(n){return true;}
+$('tt').addEventListener('click',e=>{
+  const td=e.target.closest('td[data-k]');if(!td)return;
+  const k=td.dataset.k;
+  if(brush===-1||!S.subs[brush])delete S.cells[k];
+  else{const n=S.subs[brush].n; if(S.cells[k]===n)delete S.cells[k]; else S.cells[k]=n;}
+  save();renderTable();
+});
+$('addBtn').onclick=()=>{
+  const n=$('newSub').value.trim();if(!n)return;
+  if(!subByName(n))S.subs.push({n,c:nextColor()});
+  brush=S.subs.findIndex(s=>s.n===n);$('newSub').value='';save();renderChips();
+};
+$('newSub').addEventListener('keydown',e=>{if(e.key==='Enter')$('addBtn').click();});
+['cls','title','meta'].forEach(id=>$(id).addEventListener('input',e=>{S[id]=e.target.value;save();renderTable();}));
+$('periods').onchange=e=>{S.periods=+e.target.value;save();all();};
+$('lunch').onchange=e=>{S.lunch=+e.target.value;save();renderTable();};
+$('sat').onchange=e=>{S.sat=+e.target.value;save();renderTable();};
+$('times').addEventListener('input',e=>{const p=e.target.dataset.t;if(p===undefined)return;S.times[+p]=e.target.value;save();renderTable();});
+$('resetBtn').onclick=()=>{
+  const b=$('resetBtn');
+  if(b.dataset.arm){S=fresh();brush=0;save();all();b.textContent='새로 만들기';delete b.dataset.arm;}
+  else{b.dataset.arm=1;b.textContent='한 번 더 누르면 초기화';setTimeout(()=>{if(b.dataset.arm){delete b.dataset.arm;b.textContent='새로 만들기';}},2500);}
+};
+$('imgBtn').onclick=async()=>{
+  if(!window.html2canvas)return;
+  document.querySelectorAll('.today-col').forEach(t=>t.classList.remove('today-col'));
+  const b=$('imgBtn');b.textContent='만드는 중…';
+  try{
+    const c=await html2canvas($('poster'),{scale:2,backgroundColor:'#ffffff'});
+    renderTable();
+    const blob=await new Promise(r=>c.toBlob(r,'image/png'));
+    if(!blob)throw new Error('PNG 생성 실패'); const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=(S.cls||'학급')+' 시간표.png';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
+  }catch(e){renderTable();alert('이미지 저장에 실패했어요. 다시 시도해 주세요.');}
+  b.textContent='이미지로 저장 (인쇄·게시용)';
+};
+/* 사진으로 만들기 */
+let SM=null,PB=null;
+(async()=>{try{SM=await window.claude?.use('sample');if(SM){const l=await SM.limits();if(l&&l.images)$('photoCard').style.display='';}}catch(e){}})();
+function shrink(file){return new Promise((res,rej)=>{const img=new Image();img.onload=()=>{const m=1600,r=Math.min(1,m/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=img.width*r;c.height=img.height*r;c.getContext('2d').drawImage(img,0,0,c.width,c.height);c.toBlob(b=>b?res(b):rej(),'image/jpeg',.88);};img.onerror=rej;img.src=URL.createObjectURL(file);});}
+$('pfile').onchange=async e=>{const f=e.target.files[0];if(!f)return;$('pprev').src=URL.createObjectURL(f);$('pprev').style.display='block';
+  try{PB=await shrink(f);$('pread').disabled=false;$('pmsg').textContent='사진 준비 완료! 버튼을 눌러 주세요.';}catch(_){$('pmsg').textContent='사진을 열 수 없어요. 다른 사진으로 해 주세요.';}};
+$('pread').onclick=async()=>{
+  if(!SM||!PB)return;const b=$('pread');b.disabled=true;$('pmsg').textContent='사진을 읽고 있어요… (10~30초)';
+  const prompt=`이 사진은 한국 학교의 학급 시간표입니다. 표를 읽어서 아래 JSON 형식으로만 답하세요. 다른 말은 쓰지 마세요.
+{"cls":"학급 이름(보이면, 예: 1학년 7반, 없으면 빈 문자열)","periods":교시 수(숫자),"sat":토요일 수업 있으면 1 아니면 0,"times":["1교시 시작 시각 HH:MM",...(보이지 않으면 빈 문자열)],"lunch":점심시간이 몇 교시 뒤에 있는지(모르면 4),"cells":[[월요일 1교시 과목,2교시,...],[화요일...],[수],[목],[금]]}
+과목명은 사진에 쓰인 그대로 짧게 쓰고(선생님 이름은 빼기), 빈 칸은 빈 문자열로 두세요.`;
+  try{
+    const r=await SM(prompt,{images:[PB],modelTier:'default',cache:false});
+    const t=r.text||'';const j=JSON.parse(t.slice(t.indexOf('{'),t.lastIndexOf('}')+1));
+    applyPhoto(j);$('pmsg').textContent='완성! 틀린 칸은 아래에서 눌러서 고쳐 주세요.';
+  }catch(e){$('pmsg').textContent=e&&e.code==='rate_limited'?'잠시 뒤에 다시 눌러 주세요.':'사진을 잘 읽지 못했어요. 더 밝고 반듯하게 찍어서 다시 해 주세요.';}
+  b.disabled=false;
+};
+function applyPhoto(j){
+  const P=Math.max(5,Math.min(8,parseInt(j.periods)||6));S.periods=P;
+  S.sat=j.sat?1:0;
+  if(typeof j.cls==='string'&&j.cls.trim())S.cls=j.cls.trim().slice(0,30);
+  const L=parseInt(j.lunch);S.lunch=L>0&&L<P?L:0;
+  if(Array.isArray(j.times))j.times.forEach((v,i)=>{if(i<8&&/^\d{1,2}:\d{2}$/.test(v||''))S.times[i]=v.padStart(5,'0');});
+  S.cells={};
+  (j.cells||[]).forEach((col,di)=>{if(di>5||!Array.isArray(col))return;col.forEach((v,p)=>{
+    v=String(v||'').trim().slice(0,12);if(!v||p>=P)return;S.cells[di+'-'+p]=v;
+    if(!subByName(v))S.subs.push({n:v,c:nextColor()});});});
+  save();all();
+}
+let DL=null;
+(async()=>{try{DL=await window.claude?.use('downloads');if(DL)$('imgBtn').style.display='';}catch(e){}})();
+all();
+</script>
+</body>
+</html>
