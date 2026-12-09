@@ -39,6 +39,13 @@ input:focus,select:focus{outline:none;border-color:var(--green);}
 .times{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;}
 .times div{display:flex;align-items:center;gap:6px;font-size:15px;}
 .times input{padding:7px 8px;font-size:15px;}
+.time-config{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px;align-items:end;background:#F3F8F4;border:1px solid #DCEBE3;border-radius:14px;padding:12px;margin-bottom:8px;}
+.time-rule{font-size:15px;line-height:1.5;color:var(--dark);align-self:center;}
+.time-config .pill{white-space:normal;min-height:42px;}
+.time-hint{margin:8px 0 12px;}
+.times div{min-width:0;}
+.times input{min-width:0;flex:1;}
+@media(max-width:480px){.time-config{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:10px;}.time-config input,.time-config select{min-width:0;padding:8px;font-size:15px;}.times{grid-template-columns:repeat(2,minmax(0,1fr));}.times div{font-size:13px;}.times input{padding:6px 3px;font-size:13px;}}
 /* 사진으로 만들기 */
 .photo{display:flex;gap:14px;align-items:center;flex-wrap:wrap;}
 .photo img{max-height:120px;max-width:180px;border-radius:12px;border:1.5px solid var(--line);display:none;}
@@ -60,7 +67,7 @@ td{height:70px;text-align:center;border-radius:20px;font-size:24px;background:#F
 td:active{transform:scale(.94);}
 td.per{background:transparent;border:none;cursor:default;font-size:19px;color:var(--dark);line-height:1.15;}
 td.per small{display:block;font-size:12px;color:#aaa;margin-top:2px;font-family:'Gowun Dodum',sans-serif;}
-tr.lunch td{height:42px;background:#FFF1D6;color:#b0812f;font-size:19px;cursor:default;border-radius:999px;border:none;}
+tr.lunch td{height:42px;background:#FFF1D6;color:#b0812f;font-size:23px;font-weight:700;letter-spacing:0.12em;cursor:default;border-radius:999px;border:none;}
 td.today-col{outline:2px solid var(--gold);}
 .p-foot{display:flex;justify-content:space-between;color:#999;font-size:14px;margin-top:10px;}
 @media print{
@@ -125,6 +132,13 @@ td.today-col{outline:2px solid var(--gold);}
 
   <div class="card">
     <h2><span class="num">3</span>교시별 시간 <span style="font-size:14px;color:#999;font-weight:normal">(비워 두면 표시 안 함)</span></h2>
+    <div class="time-config">
+      <div><label for="firstStart">1교시 시작 시간</label><input id="firstStart" type="time"></div>
+      <div><label for="classDuration">수업 시간</label><select id="classDuration"><option value="45">45분 (중학교)</option><option value="50">50분 (고등학교)</option></select></div>
+      <div class="time-rule">☕ 쉬는 시간 10분<br>🍱 점심시간 60분</div>
+      <button class="pill solid" id="autoTimeBtn" type="button">시간 자동 설정</button>
+    </div>
+    <p class="hint time-hint" id="timeHint"></p>
     <div class="times" id="times"></div>
   </div>
 
@@ -147,15 +161,21 @@ const PALETTE=['#DCEBE3','#F6E3C6','#E4E0F1','#F7D9D4','#D6E6F2','#EFE6C8','#E2E
 const INK=['#1E5A43','#8A5A16','#4E4382','#9A3F33','#2F5E85','#7A6620','#4C6B23','#8A3D68','#2C6E6A','#6E5340','#555555','#94592A'];
 const DAYS=['월','화','수','목','금','토'];
 const DEFAULT_SUBS=['국어','영어','수학','과학','사회','역사','도덕','체육','음악','미술','기술·가정','정보','창체','자율','동아리'];
-const DEF_TIMES=['08:50','09:45','10:40','11:35','13:20','14:15','15:10'];
+const BREAK_MIN=10,LUNCH_MIN=60;
+function timeMinutes(t){return /^([01]\d|2[0-3]):[0-5]\d$/.test(t||'')?Number(t.slice(0,2))*60+Number(t.slice(3)):null;}
+function timeText(m){return String(Math.floor(m/60)%24).padStart(2,'0')+':'+String(m%60).padStart(2,'0');}
+function buildTimes(start,count,duration,lunch){let m=timeMinutes(start);if(m===null)return Array(count).fill('');return Array.from({length:count},(_,i)=>{const t=timeText(m);m+=duration+(i+1===lunch?LUNCH_MIN:BREAK_MIN);return t;});}
+function autoTimes(){S.times=buildTimes(S.start,S.periods,S.duration,S.lunch);S.autoTime=true;}
+function endTime(t){const m=timeMinutes(t);return m===null?'':timeText(m+S.duration);}
+const DEF_TIMES=buildTimes('08:50',7,45,4);
 let S, brush=0;
 
 function fresh(){
   return {cls:'',title:'',meta:'',periods:7,lunch:4,sat:0,sevenPeriodUpdated:true,
     subs:DEFAULT_SUBS.map((n,i)=>({n,c:i%PALETTE.length})),
-    cells:{}, times:DEF_TIMES.slice()};
+    cells:{}, times:DEF_TIMES.slice(), start:'08:50',duration:45,autoTime:true};
 }
-function load(){try{const v=localStorage.getItem('classTimetable');if(v){const saved=JSON.parse(v);if(!saved.sevenPeriodUpdated){saved.periods=Math.max(7,Number(saved.periods)||7);saved.sevenPeriodUpdated=true;}return saved;}}catch(e){}return fresh();}
+function load(){try{const v=localStorage.getItem('classTimetable');if(v){const saved=JSON.parse(v);if(!saved.sevenPeriodUpdated){saved.periods=Math.max(7,Number(saved.periods)||7);saved.sevenPeriodUpdated=true;}saved.duration=Number(saved.duration)===50?50:45;saved.start=saved.times?.[0]||'';if(typeof saved.autoTime!=='boolean')saved.autoTime=false;return saved;}}catch(e){}return fresh();}
 function save(){try{localStorage.setItem('classTimetable',JSON.stringify(S));}catch(e){}}
 S=load();save();
 
@@ -179,6 +199,9 @@ function renderChips(){
   $('chips').innerHTML=h;
 }
 function renderTimes(){
+  $('firstStart').value=S.start||'';
+  $('classDuration').value=String(S.duration);
+  $('timeHint').textContent=S.autoTime?'시작 시간과 수업 시간에 맞춰 자동 계산해요. 필요한 교시는 직접 수정할 수도 있어요.':'기존 시간을 유지하고 있어요. 시작 시간 또는 수업 시간을 변경하면 자동 계산돼요.';
   let h='';
   for(let p=0;p<S.periods;p++)h+=`<div>${p+1}교시<input type="time" data-t="${p}" value="${S.times[p]||''}"></div>`;
   $('times').innerHTML=h;
@@ -190,14 +213,14 @@ function renderTable(){
   const DC=['#E89A8F','#E8B65C','#7DBB95','#7FA8D6','#A895D1','#D98FB4'];
   h+='<tr><th class="corner"></th>'+days.map((d,i)=>`<th><span style="background:${DC[i]}">${d}</span></th>`).join('')+'</tr>';
   for(let p=0;p<S.periods;p++){
-    h+=`<tr><td class="per">${p+1}교시${S.times[p]?`<small>${S.times[p]}</small>`:''}</td>`;
+    h+=`<tr><td class="per">${p+1}교시${S.times[p]?`<small>${esc(S.times[p])}${S.autoTime?'~<br>'+endTime(S.times[p]):''}</small>`:''}</td>`;
     days.forEach((d,di)=>{
       const v=S.cells[di+'-'+p]||'';const s=subByName(v);
       const st=s?`background:${PALETTE[s.c]};color:${INK[s.c]}`:(v?'background:#EEE;color:#555':'');
       h+=`<td data-k="${di}-${p}" class="${di===today?'today-col':''}" style="${st}">${esc(v)}</td>`;
     });
     h+='</tr>';
-    if(S.lunch&&p===S.lunch-1)h+=`<tr class="lunch"><td colspan="${days.length+1}">점심시간</td></tr>`;
+    if(S.lunch&&p===S.lunch-1)h+=`<tr class="lunch"><td colspan="${days.length+1}">점심시간${S.autoTime&&S.times[p]?' <small style="font-size:14px;letter-spacing:0.03em;">'+endTime(S.times[p])+'~'+S.times[p+1]+'</small>':''}</td></tr>`;
   }
   $('tt').innerHTML=h;
   $('pCls').textContent=S.cls||'1학년 7반';
@@ -231,10 +254,14 @@ $('addBtn').onclick=()=>{
 };
 $('newSub').addEventListener('keydown',e=>{if(e.key==='Enter')$('addBtn').click();});
 ['cls','title','meta'].forEach(id=>$(id).addEventListener('input',e=>{S[id]=e.target.value;save();renderTable();}));
-$('periods').onchange=e=>{S.periods=+e.target.value;save();all();};
-$('lunch').onchange=e=>{S.lunch=+e.target.value;save();renderTable();};
+$('periods').onchange=e=>{S.periods=+e.target.value;if(S.lunch>=S.periods)S.lunch=0;if(S.autoTime)autoTimes();save();all();};
+$('lunch').onchange=e=>{S.lunch=+e.target.value;if(S.start)autoTimes();save();renderTimes();renderTable();};
 $('sat').onchange=e=>{S.sat=+e.target.value;save();renderTable();};
-$('times').addEventListener('input',e=>{const p=e.target.dataset.t;if(p===undefined)return;S.times[+p]=e.target.value;save();renderTable();});
+function applyAutoTime(){S.start=$('firstStart').value;S.duration=Number($('classDuration').value)===50?50:45;autoTimes();save();renderTimes();renderTable();}
+$('firstStart').addEventListener('change',applyAutoTime);
+$('classDuration').addEventListener('change',applyAutoTime);
+$('autoTimeBtn').onclick=applyAutoTime;
+$('times').addEventListener('change',e=>{const p=e.target.dataset.t;if(p===undefined)return;if(+p===0){S.start=e.target.value;autoTimes();}else{S.times[+p]=e.target.value;S.autoTime=false;}save();renderTimes();renderTable();});
 $('resetBtn').onclick=()=>{
   const b=$('resetBtn');
   if(b.dataset.arm){S=fresh();brush=0;save();all();b.textContent='새로 만들기';delete b.dataset.arm;}
@@ -276,6 +303,7 @@ function applyPhoto(j){
   if(typeof j.cls==='string'&&j.cls.trim())S.cls=j.cls.trim().slice(0,30);
   const L=parseInt(j.lunch);S.lunch=L>0&&L<P?L:0;
   if(Array.isArray(j.times))j.times.forEach((v,i)=>{if(i<8&&/^\d{1,2}:\d{2}$/.test(v||''))S.times[i]=v.padStart(5,'0');});
+  S.start=S.times[0]||'';S.autoTime=false;
   S.cells={};
   (j.cells||[]).forEach((col,di)=>{if(di>5||!Array.isArray(col))return;col.forEach((v,p)=>{
     v=String(v||'').trim().slice(0,12);if(!v||p>=P)return;S.cells[di+'-'+p]=v;
