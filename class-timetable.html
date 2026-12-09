@@ -51,6 +51,17 @@ input:focus,select:focus{outline:none;border-color:var(--green);}
 .photo img{max-height:120px;max-width:180px;border-radius:12px;border:1.5px solid var(--line);display:none;}
 .drop{flex:1;min-width:220px;border:2px dashed var(--gold);border-radius:16px;padding:18px;text-align:center;color:#9a7a3c;cursor:pointer;background:#FFFCF4;font-size:17px;}
 #pmsg{font-size:15px;color:var(--green);margin:10px 0 0;min-height:1em;}
+[hidden]{display:none!important}
+.photo-preview{margin-top:12px;background:#F3F8F4;border:1px solid var(--line);border-radius:12px;padding:8px;display:flex;justify-content:center;}
+#photoCanvas{display:block;max-width:100%;max-height:520px;width:auto;height:auto;touch-action:none;cursor:crosshair;}
+.photo-tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:8px;}
+.photo-tools label{display:flex;align-items:center;gap:6px;margin:0;}.photo-tools input{width:auto;}
+.ocr-grid{overflow:auto;margin:12px 0;}
+.ocr-grid table{min-width:520px;border-spacing:4px;table-layout:fixed;}
+.ocr-grid th,.ocr-grid td{font-family:inherit;font-size:14px;height:auto;padding:3px;background:transparent;border:none;cursor:default;}
+.ocr-grid td input{font-size:15px;padding:6px;min-width:0;}
+#ocrReview h3{color:var(--dark);margin-bottom:6px;}
+#applyOCR{margin-bottom:6px;}
 /* 게시용 시간표 (귀엽게) */
 #poster{position:relative;background:#FFFDF8;border:3px dashed #E8D7B0;border-radius:28px;padding:30px 26px 22px;overflow:hidden;}
 .deco{position:absolute;pointer-events:none;}
@@ -95,15 +106,23 @@ td.today-col{outline:2px solid var(--gold);}
     </div>
   </header>
 
-  <div class="card" id="photoCard" style="display:none">
+  <div class="card" id="photoCard">
     <h2><span class="num">+</span>사진으로 한 번에 만들기</h2>
     <div class="photo">
       <label class="drop" for="pfile">시간표 사진을 찍거나 골라 주세요<br><small style="color:#b59a60">(교무 시간표, 종이 시간표 사진 모두 괜찮아요)</small></label>
       <input type="file" id="pfile" accept="image/*" style="display:none">
-      <img id="pprev" alt="고른 사진">
+      
       <button class="pill solid" id="pread" disabled>사진에서 시간표 읽기</button>
     </div>
-    <p id="pmsg"></p>
+    <p class="hint">먼저 아래 기본 정보에서 교시 수와 토요일 수업 여부를 맞춰 주세요. 표가 반듯하게 보이는 사진이나 화면 캡처가 좋아요.</p>
+    <div id="photoOptions" hidden>
+      <div class="photo-preview"><canvas id="photoCanvas" aria-label="시간표 사진 및 영역 선택"></canvas></div>
+      <p class="hint">자동 인식이 어긋나면 사진에서 과목 칸만 드래그하여 선택하고 다시 읽어 주세요. 요일 제목과 교시 번호는 제외해 주세요.</p>
+      <div class="photo-tools"><button class="pill" id="clearCrop" type="button">자동 영역으로</button><label><input type="checkbox" id="photoLunch"> 선택 영역에 점심시간 행 포함</label></div>
+    </div>
+    <p id="pmsg" role="status" aria-live="polite"></p>
+    <div id="ocrReview" hidden><h3>인식 결과 확인</h3><p class="hint">잘못 읽힌 과목은 직접 고친 다음 적용하세요. 기존 시간표는 적용할 때만 바뀝니다.</p><div id="ocrGrid" class="ocr-grid"></div><button class="pill solid" id="applyOCR" type="button">확인한 시간표 적용</button></div>
+    <p class="hint">사진은 브라우저에서 문자 인식하며 서버에 전송하지 않아요. 처음에는 한글 인식 자료를 내려받기 위해 인터넷 연결이 필요해요.</p>
   </div>
 
   <div class="card">
@@ -156,6 +175,7 @@ td.today-col{outline:2px solid var(--gold);}
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
 <script>
 const PALETTE=['#DCEBE3','#F6E3C6','#E4E0F1','#F7D9D4','#D6E6F2','#EFE6C8','#E2ECD0','#F1DCE8','#D9EDEC','#EADFD3','#E6E6E6','#F3E1CC'];
 const INK=['#1E5A43','#8A5A16','#4E4382','#9A3F33','#2F5E85','#7A6620','#4C6B23','#8A3D68','#2C6E6A','#6E5340','#555555','#94592A'];
@@ -279,37 +299,169 @@ $('imgBtn').onclick=async()=>{
   }catch(e){renderTable();alert('이미지 저장에 실패했어요. 다시 시도해 주세요.');}
   b.textContent='이미지로 저장 (인쇄·게시용)';
 };
-/* 사진으로 만들기 */
-let SM=null,PB=null;
-(async()=>{try{SM=await window.claude?.use('sample');if(SM){const l=await SM.limits();if(l&&l.images)$('photoCard').style.display='';}}catch(e){}})();
-function shrink(file){return new Promise((res,rej)=>{const img=new Image();img.onload=()=>{const m=1600,r=Math.min(1,m/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=img.width*r;c.height=img.height*r;c.getContext('2d').drawImage(img,0,0,c.width,c.height);c.toBlob(b=>b?res(b):rej(),'image/jpeg',.88);};img.onerror=rej;img.src=URL.createObjectURL(file);});}
-$('pfile').onchange=async e=>{const f=e.target.files[0];if(!f)return;$('pprev').src=URL.createObjectURL(f);$('pprev').style.display='block';
-  try{PB=await shrink(f);$('pread').disabled=false;$('pmsg').textContent='사진 준비 완료! 버튼을 눌러 주세요.';}catch(_){$('pmsg').textContent='사진을 열 수 없어요. 다른 사진으로 해 주세요.';}};
-$('pread').onclick=async()=>{
-  if(!SM||!PB)return;const b=$('pread');b.disabled=true;$('pmsg').textContent='사진을 읽고 있어요… (10~30초)';
-  const prompt=`이 사진은 한국 학교의 학급 시간표입니다. 표를 읽어서 아래 JSON 형식으로만 답하세요. 다른 말은 쓰지 마세요.
-{"cls":"학급 이름(보이면, 예: 1학년 7반, 없으면 빈 문자열)","periods":교시 수(숫자),"sat":토요일 수업 있으면 1 아니면 0,"times":["1교시 시작 시각 HH:MM",...(보이지 않으면 빈 문자열)],"lunch":점심시간이 몇 교시 뒤에 있는지(모르면 4),"cells":[[월요일 1교시 과목,2교시,...],[화요일...],[수],[목],[금]]}
-과목명은 사진에 쓰인 그대로 짧게 쓰고(선생님 이름은 빼기), 빈 칸은 빈 문자열로 두세요.`;
-  try{
-    const r=await SM(prompt,{images:[PB],modelTier:'default',cache:false});
-    const t=r.text||'';const j=JSON.parse(t.slice(t.indexOf('{'),t.lastIndexOf('}')+1));
-    applyPhoto(j);$('pmsg').textContent='완성! 틀린 칸은 아래에서 눌러서 고쳐 주세요.';
-  }catch(e){$('pmsg').textContent=e&&e.code==='rate_limited'?'잠시 뒤에 다시 눌러 주세요.':'사진을 잘 읽지 못했어요. 더 밝고 반듯하게 찍어서 다시 해 주세요.';}
-  b.disabled=false;
-};
-function applyPhoto(j){
-  const P=Math.max(5,Math.min(8,parseInt(j.periods)||7));S.periods=P;
-  S.sat=j.sat?1:0;
-  if(typeof j.cls==='string'&&j.cls.trim())S.cls=j.cls.trim().slice(0,30);
-  const L=parseInt(j.lunch);S.lunch=L>0&&L<P?L:0;
-  if(Array.isArray(j.times))j.times.forEach((v,i)=>{if(i<8&&/^\d{1,2}:\d{2}$/.test(v||''))S.times[i]=v.padStart(5,'0');});
-  S.start=S.times[0]||'';S.autoTime=false;
-  S.cells={};
-  (j.cells||[]).forEach((col,di)=>{if(di>5||!Array.isArray(col))return;col.forEach((v,p)=>{
-    v=String(v||'').trim().slice(0,12);if(!v||p>=P)return;S.cells[di+'-'+p]=v;
-    if(!subByName(v))S.subs.push({n:v,c:nextColor()});});});
-  save();all();
+/* 사진으로 만들기 — 브라우저 OCR, 검토 후 적용 */
+let photoSource=null, crop=null, dragStart=null, ocrDraft=null, ocrBusy=false;
+const pv=$('photoCanvas');
+function drawPhoto(){
+  if(!photoSource)return;
+  pv.width=photoSource.width;pv.height=photoSource.height;
+  const ctx=pv.getContext('2d');ctx.drawImage(photoSource,0,0);
+  if(crop){ctx.fillStyle='rgba(0,112,74,.12)';ctx.fillRect(crop.x,crop.y,crop.w,crop.h);ctx.strokeStyle='#00704A';ctx.lineWidth=3;ctx.setLineDash([8,5]);ctx.strokeRect(crop.x,crop.y,crop.w,crop.h);}
 }
+function photoPoint(e){const b=pv.getBoundingClientRect();return {x:Math.max(0,Math.min(pv.width,(e.clientX-b.left)*pv.width/b.width)),y:Math.max(0,Math.min(pv.height,(e.clientY-b.top)*pv.height/b.height))};}
+pv.addEventListener('pointerdown',e=>{if(!photoSource||ocrBusy)return;dragStart=photoPoint(e);pv.setPointerCapture(e.pointerId);});
+pv.addEventListener('pointermove',e=>{if(!dragStart)return;const p=photoPoint(e);crop={x:Math.min(p.x,dragStart.x),y:Math.min(p.y,dragStart.y),w:Math.abs(p.x-dragStart.x),h:Math.abs(p.y-dragStart.y)};drawPhoto();});
+function finishCrop(){if(!dragStart)return;dragStart=null;if(!crop||crop.w<30||crop.h<30)crop=null;drawPhoto();$('pmsg').textContent=crop?'선택 영역 준비 완료! 사진에서 시간표 읽기를 눌러 주세요.':'자동 영역으로 인식합니다.';}
+pv.addEventListener('pointerup',finishCrop);pv.addEventListener('pointercancel',finishCrop);
+$('clearCrop').onclick=()=>{crop=null;drawPhoto();$('pmsg').textContent='자동 영역으로 인식합니다.';};
+$('pfile').onchange=async e=>{
+  const f=e.target.files[0];if(!f||ocrBusy)return;
+  $('pread').disabled=true;$('ocrReview').hidden=true;ocrDraft=null;crop=null;
+  const url=URL.createObjectURL(f);
+  try{
+    const img=new Image();await new Promise((res,rej)=>{img.onload=res;img.onerror=rej;img.src=url;});
+    const ratio=Math.min(1,2400/Math.max(img.naturalWidth,img.naturalHeight));
+    photoSource=document.createElement('canvas');photoSource.width=Math.max(1,Math.round(img.naturalWidth*ratio));photoSource.height=Math.max(1,Math.round(img.naturalHeight*ratio));
+    const ctx=photoSource.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,photoSource.width,photoSource.height);ctx.drawImage(img,0,0,photoSource.width,photoSource.height);
+    $('photoOptions').hidden=false;drawPhoto();$('pread').disabled=false;$('pmsg').textContent='사진 준비 완료! 사진에서 시간표 읽기를 눌러 주세요.';
+  }catch(e){photoSource=null;$('photoOptions').hidden=true;$('pmsg').textContent='사진을 열 수 없어요. JPG 또는 PNG 사진으로 다시 선택해 주세요.';}
+  finally{URL.revokeObjectURL(url);}
+};
+function bands(src,axis){
+  const w=src.width,h=src.height,d=src.getContext('2d').getImageData(0,0,w,h).data;
+  const n=axis==='x'?w:h,m=axis==='x'?h:w;const hits=[];
+  for(let a=0;a<n;a++){
+    let dark=0;
+    for(let b=0;b<m;b++){const i=axis==='x'?(b*w+a)*4:(a*w+b)*4;if(d[i]*.299+d[i+1]*.587+d[i+2]*.114<130)dark++;}
+    if(dark/m>=.36)hits.push(a);
+  }
+  const groups=[];for(const p of hits){const last=groups[groups.length-1];if(last&&p-last[1]<=3)last[1]=p;else groups.push([p,p]);}
+  return groups.map(g=>(g[0]+g[1])/2);
+}
+function uniformEdges(a,b,n){return Array.from({length:n+1},(_,i)=>a+(b-a)*i/n);}
+function findRegular(lines,count,size,preferAfter=null){
+  let best=null;
+  for(let i=0;i+count<lines.length;i++){
+    const e=lines.slice(i,i+count+1),avg=(e[count]-e[0])/count;
+    if(avg<size/(count*5)||e[count]-e[0]<size*.32)continue;
+    const gaps=e.slice(1).map((v,k)=>v-e[k]);const err=gaps.reduce((a,v)=>a+Math.abs(v-avg)/avg,0)/count;
+    if(err>.33)continue;
+    const score=err-(e[count]-e[0])/size*.25+(preferAfter!==null&&e[0]<preferAfter?1:0);
+    if(!best||score<best.score)best={edges:e,score};
+  }
+  return best?.edges||null;
+}
+function center(w){return {x:(w.bbox.x0+w.bbox.x1)/2,y:(w.bbox.y0+w.bbox.y1)/2};}
+function cleanWord(t){return String(t||'').replace(/[\s|:;,.·]/g,'');}
+function findHeaders(words,n){
+  const day= ['월','화','수','목','금','토'].slice(0,n);
+  const matches=day.map(d=>words.filter(w=>new RegExp('^'+d+'(요일)?$').test(cleanWord(w.text))));
+  if(matches.some(m=>!m.length))return null;
+  for(const first of matches[0]){
+    const y=center(first).y, x=center(first).x;
+    const row=[first];let last=x;
+    for(let i=1;i<n;i++){
+      const q=matches[i].filter(w=>Math.abs(center(w).y-y)<Math.max(20,(first.bbox.y1-first.bbox.y0)*1.6)&&center(w).x>last).sort((a,b)=>center(a).x-center(b).x)[0];
+      if(!q)break;row.push(q);last=center(q).x;
+    }
+    if(row.length===n)return row;
+  }
+  return null;
+}
+function inferGrid(src,words,n,p,lunch,manual){
+  const w=src.width,h=src.height, xs=bands(src,'x'),ys=bands(src,'y');
+  if(manual){
+    const hasLunch=$('photoLunch').checked&&lunch>0;
+    const x=uniformEdges(0,w,n),y=uniformEdges(0,h,p+(hasLunch?1:0));
+    return {x,y,skip:hasLunch?lunch:-1,manual:true};
+  }
+  const heads=findHeaders(words,n);
+  let x=null,y=null,skip=-1,headerBottom=0;
+  if(heads){
+    const centers=heads.map(z=>center(z).x);
+    const step=(centers[n-1]-centers[0])/(n-1);
+    const target=[centers[0]-step/2,...centers.slice(1).map((v,i)=>(v+centers[i])/2),centers[n-1]+step/2];
+    x=target.map(t=>{const v=xs.reduce((a,b)=>Math.abs(b-t)<Math.abs(a-t)?b:a,Infinity);return Math.abs(v-t)<step*.3?v:Math.max(0,Math.min(w,t));});
+    headerBottom=Math.max(...heads.map(z=>z.bbox.y1));
+  }else{
+    const all=findRegular(xs,n+1,w);
+    x=all?all.slice(1):findRegular(xs,n,w);
+  }
+  if(!x)return null;
+  const lunchWord=words.find(z=>/점심|급식/.test(cleanWord(z.text)));
+  const ly=lunchWord?center(lunchWord).y:null;
+  const candidates=ys.filter(v=>v>=headerBottom-2);
+  if(ly!==null&&lunch>0){
+    for(let i=0;i+p+1<candidates.length;i++){
+      const e=candidates.slice(i,i+p+2);
+      if(ly>e[lunch]&&ly<e[lunch+1]){y=e;skip=lunch;break;}
+    }
+  }
+  if(!y){
+    const labels=Array.from({length:p},(_,i)=>words.filter(z=>center(z).x<x[0]&&new RegExp('^'+(i+1)+'(교시)?$').test(cleanWord(z.text))).sort((a,b)=>center(a).y-center(b).y)[0]);
+    if(labels.every(Boolean)&&labels.every((z,i)=>!i||center(z).y>center(labels[i-1]).y)){
+      const edges=labels.map(z=>{const cy=center(z).y;let top=ys.filter(v=>v<cy).pop(),bottom=ys.find(v=>v>cy);return [top,bottom];});
+      if(edges.every(e=>e.every(Number.isFinite))){return {x,rowBounds:edges,skip:-1};}
+    }
+    y=findRegular(candidates,p,h,headerBottom);
+  }
+  if(!y)return null;
+  return {x,y,skip};
+}
+function subjectText(ws){
+  const t=ws.sort((a,b)=>Math.abs(center(a).y-center(b).y)<10?center(a).x-center(b).x:center(a).y-center(b).y).map(w=>w.text).join(' ').trim();
+  const compact=t.replace(/\s/g,'');if(!compact)return '';
+  const known=S.subs.map(s=>s.n).concat(DEFAULT_SUBS,['기가','기술','가정','한문','진로','스포츠','자유학기','동아리','창체','자율','봉사','보건','중국어','일본어','한국사','통합과학','통합사회','물리학','화학','생명과학','지구과학']).sort((a,b)=>b.length-a.length);
+  const exact=known.find(k=>compact===k.replace(/\s/g,''));if(exact)return exact;
+  const starts=known.find(k=>compact.startsWith(k.replace(/\s/g,'')));if(starts)return starts;
+  return t.slice(0,18);
+}
+function makeDraft(words,grid,n,p){
+  const cells=Array.from({length:n},()=>Array(p).fill(''));
+  for(let d=0;d<n;d++)for(let q=0;q<p;q++){
+    const row=q+(grid.skip>=0&&q>=grid.skip?1:0);
+    const yr=grid.rowBounds?grid.rowBounds[q]:[grid.y[row],grid.y[row+1]];
+    const ws=words.filter(z=>{const a=center(z);return a.x>=grid.x[d]&&a.x<grid.x[d+1]&&a.y>=yr[0]&&a.y<yr[1];});
+    cells[d][q]=subjectText(ws);
+  }return cells;
+}
+function showReview(cells,n,p){
+  ocrDraft={cells,n,p};let html='<table><thead><tr><th>교시</th>'+DAYS.slice(0,n).map(d=>'<th>'+d+'</th>').join('')+'</tr></thead><tbody>';
+  for(let q=0;q<p;q++){html+='<tr><th>'+(q+1)+'</th>';for(let d=0;d<n;d++)html+='<td><input aria-label="'+DAYS[d]+'요일 '+(q+1)+'교시" data-d="'+d+'" data-q="'+q+'" value="'+esc(cells[d][q])+'"></td>';html+='</tr>';}
+  $('ocrGrid').innerHTML=html+'</tbody></table>';$('ocrReview').hidden=false;
+}
+$('pread').onclick=async()=>{
+  if(!photoSource||ocrBusy)return;
+  if(!window.Tesseract){$('pmsg').textContent='문자 인식 도구를 불러오지 못했어요. 인터넷 연결 후 새로고침해 주세요.';return;}
+  ocrBusy=true;$('pread').disabled=true;$('pfile').disabled=true;$('ocrReview').hidden=true;let worker=null;
+  const n=S.sat?6:5,p=S.periods,manual=!!crop;
+  try{
+    const src=document.createElement('canvas'),b=crop||{x:0,y:0,w:photoSource.width,h:photoSource.height};src.width=Math.max(1,Math.round(b.w));src.height=Math.max(1,Math.round(b.h));src.getContext('2d').drawImage(photoSource,b.x,b.y,b.w,b.h,0,0,src.width,src.height);
+    $('pmsg').textContent='한글 문자 인식 도구 준비 중…';
+    worker=await Tesseract.createWorker('kor+eng',1,{logger:m=>{if(m.status==='recognizing text')$('pmsg').textContent='사진 읽는 중… '+Math.round(m.progress*100)+'%';}});
+    await worker.setParameters({tessedit_pageseg_mode:'11'});
+    const {data}=await worker.recognize(src);
+    const words=(data.words||[]).filter(z=>z.bbox&&z.text&&z.text.trim());
+    if(!words.length)throw Error('글자를 읽지 못했어요. 더 선명한 사진으로 시도해 주세요.');
+    const grid=inferGrid(src,words,n,p,S.lunch,manual);
+    if(!grid){$('pmsg').textContent='표의 경계를 자동으로 찾지 못했어요. 사진에서 과목 칸 영역을 드래그한 뒤 다시 읽어 주세요.';return;}
+    const cells=makeDraft(words,grid,n,p);showReview(cells,n,p);
+    const total=cells.flat().filter(Boolean).length;
+    $('pmsg').textContent=total?'과목 '+total+'칸 인식! 아래 결과를 확인하고 적용해 주세요.':'과목을 인식하지 못했어요. 영역을 다시 지정하거나 아래 칸을 직접 입력해 주세요.';
+  }catch(e){$('pmsg').textContent='인식 실패: '+(e?.message||'인터넷 연결과 사진 상태를 확인해 주세요.');}
+  finally{try{await worker?.terminate();}catch(e){}ocrBusy=false;$('pread').disabled=false;$('pfile').disabled=false;}
+};
+$('applyOCR').onclick=()=>{
+  if(!ocrDraft)return;
+  const {n,p}=ocrDraft;
+  if((S.sat?6:5)!==n||S.periods!==p){$('pmsg').textContent='교시 수 또는 요일 설정이 바뀌었어요. 사진을 다시 읽어 주세요.';return;}
+  const next={};
+  $('ocrGrid').querySelectorAll('input[data-d]').forEach(el=>{const v=el.value.trim();if(v){next[el.dataset.d+'-'+el.dataset.q]=v;}});
+  if(!Object.keys(next).length){$('pmsg').textContent='적용할 과목이 없어요.';return;}
+  if(Object.keys(S.cells).length&&!confirm('기존 과목 칸을 인식한 시간표로 바꿀까요?'))return;
+  for(const v of Object.values(next)){if(!subByName(v))S.subs.push({n:v,c:nextColor()});}
+  S.cells=next;save();all();$('ocrReview').hidden=true;ocrDraft=null;$('pmsg').textContent='시간표에 적용했어요! 과목 칸을 눌러 수정할 수 있어요.';
+};
 let DL=null;
 (async()=>{try{DL=await window.claude?.use('downloads');if(DL)$('imgBtn').style.display='';}catch(e){}})();
 all();
