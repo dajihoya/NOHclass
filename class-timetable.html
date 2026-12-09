@@ -167,6 +167,8 @@ td.today-col{outline:2px solid var(--gold);}
     <p class="hint">작은 글씨를 확대하고 표 선을 정리한 뒤 읽어요. 정확도가 낮은 칸은 다시 읽으며, 사람 이름을 임의로 바꾸지 않아요.</p>
     <p id="pmsg" role="status" aria-live="polite"></p>
     <button class="pill" id="editImported" type="button">현재 칸 내용 수정</button>
+    <label class="pill" for="importVerified" style="display:inline-block;cursor:pointer;margin:5px 0">확인된 시간표 파일 불러오기</label><input id="importVerified" type="file" accept=".json,application/json" hidden>
+    <p class="hint">확인된 시간표 JSON 파일은 OCR 없이 정확하게 불러올 수 있어요.</p>
     <div id="ocrReview" hidden><h3>인식 결과 확인</h3><p class="hint">과목명, 선생님 이름 등 원본의 각 칸에 있는 글씨를 모두 넣어요. 줄바꿈을 포함해 직접 고칠 수 있어요. 기존 시간표는 적용할 때만 바뀝니다.</p><div id="ocrGrid" class="ocr-grid"></div><button class="pill solid" id="applyOCR" type="button">확인한 시간표 적용</button></div>
     <p class="hint">사진은 브라우저에서 문자 인식하며 서버에 전송하지 않아요. 처음에는 한글 인식 자료를 내려받기 위해 인터넷 연결이 필요해요.</p>
   </div>
@@ -396,6 +398,26 @@ function findHeaders(words,n){
   }
   return null;
 }
+function ruledGrid(src,n,p){
+  // Locate the table itself, not the surrounding paper margins or OCR words.
+  const w=src.width,h=src.height, xs=bands(src,'x'),ys=bands(src,'y');
+  let best=null;
+  for(let j=0;j+n+1<xs.length;j++){
+    const e=xs.slice(j,j+n+2),g=e.slice(1).map((v,i)=>v-e[i]),avg=(e[n+1]-e[1])/n;
+    if(avg<20||e[n+1]-e[0]<w*.35||g[0]<avg*.35||g[0]>avg*1.6)continue;
+    const err=g.slice(1).reduce((s,v)=>s+Math.abs(v-avg)/avg,0)/n;
+    if(err>.13)continue;
+    for(let k=0;k+p+1<ys.length;k++){
+      const y=ys.slice(k,k+p+2),gg=y.slice(1).map((v,i)=>v-y[i]),mean=(y[p+1]-y[1])/p;
+      if(mean<20||y[p+1]-y[0]<h*.35||gg[0]<mean*.25||gg[0]>mean*1.6)continue;
+      const errY=gg.slice(1).reduce((s,v)=>s+Math.abs(v-mean)/mean,0)/p;
+      if(errY>.13)continue;
+      const score=err+errY-.05*((e[n+1]-e[0])/w+(y[p+1]-y[0])/h);
+      if(!best||score<best.score)best={x:e.slice(1),y:y.slice(1),skip:-1,score};
+    }
+  }
+  return best;
+}
 function inferGrid(src,words,n,p,lunch,manual){
   const w=src.width,h=src.height, xs=bands(src,'x'),ys=bands(src,'y');
   if(manual){
@@ -497,8 +519,9 @@ async function makeDraft(src,words,grid,n,p,worker){
     ctx.drawImage(src,x0+pad,y0+pad,w,h,20,20,w*scale,h*scale);
     let best={text:'',confidence:0,lines:0};
     try{
-      const first=ocrCandidate((await worker.recognize(enhanceTile(tile))).data);best=first;
-      if(first.confidence<82||first.lines<expected||!first.text){
+      const first=ocrCandidate((await worker.recognize(tile)).data);best=first;
+      if(first.confidence<90||first.lines<expected){const alt=ocrCandidate((await worker.recognize(enhanceTile(tile))).data);if(candidateScore(alt,expected)>candidateScore(best,expected))best=alt;}
+      if(best.confidence<82||best.lines<expected||!best.text){
         const retry=ocrCandidate((await worker.recognize(enhanceTile(tile,true))).data);
         if(candidateScore(retry,expected)>candidateScore(best,expected))best=retry;
       }
@@ -518,6 +541,21 @@ function showReview(cells,n,p){
   for(let q=0;q<p;q++){html+='<tr><th>'+(q+1)+'</th>';for(let d=0;d<n;d++){html+='<td><textarea rows="3" aria-label="'+DAYS[d]+'요일 '+(q+1)+'교시 전체 글씨" placeholder="칸 전체 글씨" data-d="'+d+'" data-q="'+q+'">'+esc(cells[d][q]||'')+'</textarea></td>';}html+='</tr>';}
   $('ocrGrid').innerHTML=html+'</tbody></table>';$('ocrReview').hidden=false;
 }
+$('importVerified').onchange=async e=>{
+  const f=e.target.files[0];if(!f)return;
+  try{
+    const j=JSON.parse(await f.text()),n=Number(j.days),p=Number(j.periods);
+    if(j.format!=='NOHclass-timetable-v1'||![5,6].includes(n)||![5,6,7,8].includes(p)||!Array.isArray(j.cells)||j.cells.length!==n||!j.cells.every(col=>Array.isArray(col)&&col.length===p&&col.every(v=>typeof v==='string'&&v.length<=300)))throw Error('지원하지 않는 시간표 파일이에요.');
+    if((Object.keys(S.cells).length)&&!confirm('기존 시간표 대신 파일의 시간표를 불러올까요?'))return;
+    S.periods=p;S.sat=n===6?1:0;S.lunch=Number(j.lunch)>0&&Number(j.lunch)<p?Number(j.lunch):0;
+    if(typeof j.cls==='string')S.cls=j.cls.slice(0,60);
+    if(typeof j.title==='string')S.title=j.title.slice(0,80);
+    if(Array.isArray(j.times)&&j.times.length===p&&j.times.every(t=>/^([01]\d|2[0-3]):[0-5]\d$/.test(t))){S.times=j.times.slice();S.start=j.times[0];S.duration=Number(j.duration)===50?50:45;S.autoTime=false;}
+    S.cells={};S.teachers={};for(let d=0;d<n;d++)for(let q=0;q<p;q++)if(j.cells[d][q])S.cells[d+'-'+q]=j.cells[d][q];
+    save();all();$('ocrReview').hidden=true;ocrDraft=null;$('pmsg').textContent='확인된 시간표를 불러왔어요!';
+  }catch(err){$('pmsg').textContent='파일 불러오기 실패: '+(err.message||'파일 형식을 확인해 주세요.');}
+  finally{e.target.value='';}
+};
 $('editImported').onclick=()=>{
   const n=S.sat?6:5,p=S.periods;
   showReview(Array.from({length:n},(_,d)=>Array.from({length:p},(_,q)=>{
@@ -536,8 +574,8 @@ $('pread').onclick=async()=>{
     await worker.setParameters({tessedit_pageseg_mode:'11'});
     const {data}=await worker.recognize(src);
     const words=(data.words||[]).filter(z=>z.bbox&&z.text&&z.text.trim());
-    if(!words.length&&!manual)throw Error('글자를 읽지 못했어요. 사진에서 과목 칸 영역을 직접 선택한 뒤 다시 읽어 주세요.');
-    const grid=inferGrid(src,words,n,p,S.lunch,manual);
+    if(!words.length&&!manual&&!ruledGrid(src,n,p))throw Error('표의 경계를 찾지 못했어요. 사진에서 과목 칸 영역을 직접 선택한 뒤 다시 읽어 주세요.');
+    const grid=(!manual?ruledGrid(src,n,p):null)||inferGrid(src,words,n,p,S.lunch,manual);
     if(!grid){$('pmsg').textContent='표의 경계를 자동으로 찾지 못했어요. 사진에서 과목 칸 영역을 드래그한 뒤 다시 읽어 주세요.';return;}
     const cells=await makeDraft(src,words,grid,n,p,worker);showReview(cells,n,p);
     const total=cells.flat().filter(Boolean).length;
