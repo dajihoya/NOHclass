@@ -164,6 +164,7 @@ td.today-col{outline:2px solid var(--gold);}
       <div class="photo-tools"><button class="pill" id="clearCrop" type="button">자동 영역으로</button><label><input type="checkbox" id="photoLunch"> 선택 영역에 점심시간 행 포함</label></div>
     </div>
     <p id="pmsg" role="status" aria-live="polite"></p>
+    <button class="pill" id="editImported" type="button">현재 칸 내용 수정</button>
     <div id="ocrReview" hidden><h3>인식 결과 확인</h3><p class="hint">과목명, 선생님 이름 등 원본의 각 칸에 있는 글씨를 모두 넣어요. 줄바꿈을 포함해 직접 고칠 수 있어요. 기존 시간표는 적용할 때만 바뀝니다.</p><div id="ocrGrid" class="ocr-grid"></div><button class="pill solid" id="applyOCR" type="button">확인한 시간표 적용</button></div>
     <p class="hint">사진은 브라우저에서 문자 인식하며 서버에 전송하지 않아요. 처음에는 한글 인식 자료를 내려받기 위해 인터넷 연결이 필요해요.</p>
   </div>
@@ -476,6 +477,12 @@ function showReview(cells,n,p){
   for(let q=0;q<p;q++){html+='<tr><th>'+(q+1)+'</th>';for(let d=0;d<n;d++){html+='<td><textarea rows="3" aria-label="'+DAYS[d]+'요일 '+(q+1)+'교시 전체 글씨" placeholder="칸 전체 글씨" data-d="'+d+'" data-q="'+q+'">'+esc(cells[d][q]||'')+'</textarea></td>';}html+='</tr>';}
   $('ocrGrid').innerHTML=html+'</tbody></table>';$('ocrReview').hidden=false;
 }
+$('editImported').onclick=()=>{
+  const n=S.sat?6:5,p=S.periods;
+  showReview(Array.from({length:n},(_,d)=>Array.from({length:p},(_,q)=>{
+    const k=d+'-'+q;return [S.cells[k],S.teachers?.[k]].filter(Boolean).join('\n');
+  })),n,p);
+};
 $('pread').onclick=async()=>{
   if(!photoSource||ocrBusy)return;
   if(!window.Tesseract){$('pmsg').textContent='문자 인식 도구를 불러오지 못했어요. 인터넷 연결 후 새로고침해 주세요.';return;}
