@@ -27,6 +27,11 @@ h1{margin:6px 0 2px;font-size:30px;color:var(--dark);}
 label{font-size:15px;color:#555;display:block;margin-bottom:4px;}
 input,select{width:100%;font-family:inherit;font-size:17px;padding:9px 12px;border:1.5px solid var(--line);border-radius:12px;background:#fff;color:var(--ink);}
 input:focus,select:focus{outline:none;border-color:var(--green);}
+.fill-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;background:#F2F0EB;padding:5px;border-radius:14px;margin-bottom:14px;}
+.fill-tabs button{border:0;border-radius:10px;padding:10px 6px;font-family:inherit;font-size:17px;background:transparent;color:var(--dark);cursor:pointer;line-height:1.3;min-width:0;}
+.fill-tabs button[aria-selected="true"]{background:var(--green);color:#fff;box-shadow:0 2px 5px #1E393220;}
+.fill-tabs button:focus-visible{outline:2px solid var(--gold);outline-offset:2px;}
+@media(max-width:480px){.fill-tabs button{font-size:15px;}}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px;}
 .chip{border:2px solid transparent;border-radius:999px;padding:8px 14px;font-family:inherit;font-size:17px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;}
 .chip.on{border-color:var(--dark);box-shadow:0 0 0 2px #fff inset;}
@@ -106,25 +111,6 @@ td.today-col{outline:2px solid var(--gold);}
     </div>
   </header>
 
-  <div class="card" id="photoCard">
-    <h2><span class="num">+</span>사진으로 한 번에 만들기</h2>
-    <div class="photo">
-      <label class="drop" for="pfile">시간표 사진을 찍거나 골라 주세요<br><small style="color:#b59a60">(교무 시간표, 종이 시간표 사진 모두 괜찮아요)</small></label>
-      <input type="file" id="pfile" accept="image/*" style="display:none">
-      
-      <button class="pill solid" id="pread" disabled>사진에서 시간표 읽기</button>
-    </div>
-    <p class="hint">먼저 아래 기본 정보에서 교시 수와 토요일 수업 여부를 맞춰 주세요. 표가 반듯하게 보이는 사진이나 화면 캡처가 좋아요.</p>
-    <div id="photoOptions" hidden>
-      <div class="photo-preview"><canvas id="photoCanvas" aria-label="시간표 사진 및 영역 선택"></canvas></div>
-      <p class="hint">자동 인식이 어긋나면 사진에서 과목 칸만 드래그하여 선택하고 다시 읽어 주세요. 요일 제목과 교시 번호는 제외해 주세요.</p>
-      <div class="photo-tools"><button class="pill" id="clearCrop" type="button">자동 영역으로</button><label><input type="checkbox" id="photoLunch"> 선택 영역에 점심시간 행 포함</label></div>
-    </div>
-    <p id="pmsg" role="status" aria-live="polite"></p>
-    <div id="ocrReview" hidden><h3>인식 결과 확인</h3><p class="hint">잘못 읽힌 과목은 직접 고친 다음 적용하세요. 기존 시간표는 적용할 때만 바뀝니다.</p><div id="ocrGrid" class="ocr-grid"></div><button class="pill solid" id="applyOCR" type="button">확인한 시간표 적용</button></div>
-    <p class="hint">사진은 브라우저에서 문자 인식하며 서버에 전송하지 않아요. 처음에는 한글 인식 자료를 내려받기 위해 인터넷 연결이 필요해요.</p>
-  </div>
-
   <div class="card">
     <h2><span class="num">1</span>기본 정보</h2>
     <div class="grid2">
@@ -140,13 +126,36 @@ td.today-col{outline:2px solid var(--gold);}
   </div>
 
   <div class="card">
-    <h2><span class="num">2</span>과목 고르고 칸 채우기</h2>
+    <h2><span class="num">2</span>시간표 채우기</h2>
+    <div class="fill-tabs" role="tablist" aria-label="시간표 입력 방식">
+      <button type="button" id="manualTab" role="tab" aria-selected="true" aria-controls="manualPanel">과목 고르고 칸 채우기</button>
+      <button type="button" id="photoTab" role="tab" aria-selected="false" aria-controls="photoCard" tabindex="-1">이미지로 자동 만들기</button>
+    </div>
+    <div id="manualPanel" role="tabpanel" aria-labelledby="manualTab">
     <div class="chips" id="chips"></div>
     <div class="addrow">
       <input id="newSub" placeholder="과목 추가 (예: 진로, 스포츠)">
       <button class="pill solid" id="addBtn">추가</button>
     </div>
     <p class="hint">과목을 하나 고른 뒤 아래 시간표 칸을 누르면 그 과목이 들어가요. 같은 칸을 한 번 더 누르면 지워져요. 과목 옆 ✕를 누르면 목록에서 빠져요.</p>
+  </div>
+    <div id="photoCard" role="tabpanel" aria-labelledby="photoTab" hidden>
+    <div class="photo">
+      <label class="drop" for="pfile">시간표 사진을 찍거나 골라 주세요<br><small style="color:#b59a60">(교무 시간표, 종이 시간표 사진 모두 괜찮아요)</small></label>
+      <input type="file" id="pfile" accept="image/*" style="display:none">
+      
+      <button class="pill solid" id="pread" disabled>사진에서 시간표 읽기</button>
+    </div>
+    <p class="hint">먼저 위 기본 정보에서 교시 수와 토요일 수업 여부를 맞춰 주세요. 표가 반듯하게 보이는 사진이나 화면 캡처가 좋아요.</p>
+    <div id="photoOptions" hidden>
+      <div class="photo-preview"><canvas id="photoCanvas" aria-label="시간표 사진 및 영역 선택"></canvas></div>
+      <p class="hint">자동 인식이 어긋나면 사진에서 과목 칸만 드래그하여 선택하고 다시 읽어 주세요. 요일 제목과 교시 번호는 제외해 주세요.</p>
+      <div class="photo-tools"><button class="pill" id="clearCrop" type="button">자동 영역으로</button><label><input type="checkbox" id="photoLunch"> 선택 영역에 점심시간 행 포함</label></div>
+    </div>
+    <p id="pmsg" role="status" aria-live="polite"></p>
+    <div id="ocrReview" hidden><h3>인식 결과 확인</h3><p class="hint">교사 이름은 가능한 한 제외하고 과목만 넣어요. 잘못 읽힌 이름이나 과목은 직접 고친 다음 적용하세요. 기존 시간표는 적용할 때만 바뀝니다.</p><div id="ocrGrid" class="ocr-grid"></div><button class="pill solid" id="applyOCR" type="button">확인한 시간표 적용</button></div>
+    <p class="hint">사진은 브라우저에서 문자 인식하며 서버에 전송하지 않아요. 처음에는 한글 인식 자료를 내려받기 위해 인터넷 연결이 필요해요.</p>
+  </div>
   </div>
 
   <div class="card">
@@ -409,12 +418,20 @@ function inferGrid(src,words,n,p,lunch,manual){
   return {x,y,skip};
 }
 function subjectText(ws){
-  const t=ws.sort((a,b)=>Math.abs(center(a).y-center(b).y)<10?center(a).x-center(b).x:center(a).y-center(b).y).map(w=>w.text).join(' ').trim();
-  const compact=t.replace(/\s/g,'');if(!compact)return '';
-  const known=S.subs.map(s=>s.n).concat(DEFAULT_SUBS,['기가','기술','가정','한문','진로','스포츠','자유학기','동아리','창체','자율','봉사','보건','중국어','일본어','한국사','통합과학','통합사회','물리학','화학','생명과학','지구과학']).sort((a,b)=>b.length-a.length);
-  const exact=known.find(k=>compact===k.replace(/\s/g,''));if(exact)return exact;
-  const starts=known.find(k=>compact.startsWith(k.replace(/\s/g,'')));if(starts)return starts;
-  return t.slice(0,18);
+  const t=ws.slice().sort((a,b)=>Math.abs(center(a).y-center(b).y)<10?center(a).x-center(b).x:center(a).y-center(b).y).map(w=>w.text).join(' ').trim();
+  const norm=v=>String(v||'').normalize('NFKC').replace(/[\s·ㆍ]/g,'');
+  const compact=norm(t);if(!compact)return '';
+  const known=[...new Set(S.subs.map(s=>s.n).concat(DEFAULT_SUBS,['기가','기술','가정','한문','진로','스포츠','자유학기','동아리','창체','자율','봉사','보건','중국어','일본어','한국사','통합과학','통합사회','물리학','화학','생명과학','지구과학','정보과학','체육활동','주제선택','예술체육','학교스포츠클럽','생활과윤리','윤리와사상','정치와법','사회문화','세계사','세계지리','한국지리','경제','미적분','기하','확률과통계','공통수학','공통영어','공통국어','과학탐구실험','독서','문학','화법과작문','언어와매체']))].sort((a,b)=>norm(b).length-norm(a).length);
+  const trim=v=>v.replace(/^[()[\]{}〈〉<>,:;|/._\-]+|[()[\]{}〈〉<>,:;|/._\-]+$/g,'');
+  const nameOnly=v=>{const q=trim(v).replace(/(?:선생님|교사|쌤|T)$/i,'');return !q||/^[가-힣]{1,4}$/.test(q)||/^[가-힣][○◯●*]{1,3}$/.test(q);};
+  const exact=known.find(k=>norm(k)===trim(compact));if(exact)return exact;
+  for(const k of known){
+    const key=norm(k);if(key.length<2)continue;
+    const i=compact.indexOf(key);if(i<0)continue;
+    if(nameOnly(compact.slice(0,i))&&nameOnly(compact.slice(i+key.length)))return k;
+  }
+  // Unfamiliar text is preserved for review rather than silently discarded.
+  return t.slice(0,40);
 }
 function makeDraft(words,grid,n,p){
   const cells=Array.from({length:n},()=>Array(p).fill(''));
@@ -462,6 +479,13 @@ $('applyOCR').onclick=()=>{
   for(const v of Object.values(next)){if(!subByName(v))S.subs.push({n:v,c:nextColor()});}
   S.cells=next;save();all();$('ocrReview').hidden=true;ocrDraft=null;$('pmsg').textContent='시간표에 적용했어요! 과목 칸을 눌러 수정할 수 있어요.';
 };
+function setFillTab(photo){
+  $('manualTab').setAttribute('aria-selected',String(!photo));$('photoTab').setAttribute('aria-selected',String(photo));
+  $('manualTab').tabIndex=photo?-1:0;$('photoTab').tabIndex=photo?0:-1;
+  $('manualPanel').hidden=photo;$('photoCard').hidden=!photo;
+}
+$('manualTab').onclick=()=>setFillTab(false);$('photoTab').onclick=()=>setFillTab(true);
+['manualTab','photoTab'].forEach(id=>$(id).addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight','Home','End'].includes(e.key)){e.preventDefault();const photo=e.key==='End'||(e.key!=='Home'&&id==='manualTab');setFillTab(photo);$(photo?'photoTab':'manualTab').focus();}}));
 let DL=null;
 (async()=>{try{DL=await window.claude?.use('downloads');if(DL)$('imgBtn').style.display='';}catch(e){}})();
 all();
