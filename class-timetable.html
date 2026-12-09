@@ -164,7 +164,7 @@ td.today-col{outline:2px solid var(--gold);}
       <div class="photo-tools"><button class="pill" id="clearCrop" type="button">자동 영역으로</button><label><input type="checkbox" id="photoLunch"> 선택 영역에 점심시간 행 포함</label></div>
     </div>
     <div class="photo-tools"><label for="ocrLanguage">인식 언어</label><select id="ocrLanguage" style="width:auto;max-width:100%;font-size:15px"><option value="kor">한글 우선 (추천)</option><option value="kor+eng">한글 + 영어</option></select></div>
-    <p class="hint">정밀 한글 모델로 칸과 줄을 나누어 읽어요. 첫 실행은 학습 자료 다운로드로 느릴 수 있어요. 사람 이름을 임의로 바꾸지 않아요.</p>
+    <p class="hint">작은 글씨를 확대하고 표 선을 정리한 뒤 읽어요. 정확도가 낮은 칸은 다시 읽으며, 사람 이름을 임의로 바꾸지 않아요.</p>
     <p id="pmsg" role="status" aria-live="polite"></p>
     <button class="pill" id="editImported" type="button">현재 칸 내용 수정</button>
     <div id="ocrReview" hidden><h3>인식 결과 확인</h3><p class="hint">과목명, 선생님 이름 등 원본의 각 칸에 있는 글씨를 모두 넣어요. 줄바꿈을 포함해 직접 고칠 수 있어요. 기존 시간표는 적용할 때만 바뀝니다.</p><div id="ocrGrid" class="ocr-grid"></div><button class="pill solid" id="applyOCR" type="button">확인한 시간표 적용</button></div>
@@ -480,31 +480,6 @@ function enhanceTile(tile,binary=false){
 function normalizeOCR(t){return String(t||'').replace(/\r/g,'').split('\n').map(s=>s.trim()).filter(Boolean).join('\n');}
 function ocrCandidate(data){const text=normalizeOCR(data.text);return {text,confidence:Number(data.confidence)||0,lines:text?text.split('\n').length:0};}
 function candidateScore(c,expected){if(!c.text)return -1000;return c.confidence-12*Math.max(0,expected-c.lines);}
-function extractTextRows(tile){
-  const bw=enhanceTile(tile,true),w=bw.width,h=bw.height,ctx=bw.getContext('2d'),d=ctx.getImageData(0,0,w,h).data;
-  const active=[];for(let y=10;y<h-10;y++){let n=0;for(let x=10;x<w-10;x++)if(d[(y*w+x)*4]<100)n++;if(n>=Math.max(3,w*.008)&&n<w*.75)active.push(y);}
-  const runs=[],gap=Math.max(5,Math.round(h*.025));
-  for(const y of active){const last=runs[runs.length-1];if(last&&y-last[1]<=gap)last[1]=y;else runs.push([y,y]);}
-  return runs.filter(r=>r[1]-r[0]+1>=Math.max(9,h*.035)).map(([y0,y1])=>{
-    const top=Math.max(0,y0-5),bottom=Math.min(h,y1+6),hh=bottom-top;
-    let left=w,right=0;for(let y=y0;y<=y1;y++)for(let x=10;x<w-10;x++)if(d[(y*w+x)*4]<100){left=Math.min(left,x);right=Math.max(right,x);}
-    if(right<=left)return null;
-    left=Math.max(0,left-5);right=Math.min(w,right+6);const ww=right-left,scale=Math.max(1,Math.min(3,75/hh,1100/ww));
-    const line=document.createElement('canvas');line.width=Math.ceil(ww*scale)+36;line.height=Math.ceil(hh*scale)+36;const lc=line.getContext('2d');lc.fillStyle='#fff';lc.fillRect(0,0,line.width,line.height);lc.imageSmoothingQuality='high';lc.drawImage(tile,left,top,ww,hh,18,18,ww*scale,hh*scale);return line;
-  }).filter(Boolean);
-}
-async function recognizeRows(tile,worker,expected){
-  const rows=extractTextRows(tile);
-  if(!rows.length||rows.length>6||expected>0&&rows.length<expected)return null;
-  const results=[];
-  await worker.setParameters({tessedit_pageseg_mode:'7'});
-  try{for(const row of rows){
-    let result=ocrCandidate((await worker.recognize(enhanceTile(row))).data);
-    if(result.confidence<88){const alt=ocrCandidate((await worker.recognize(row)).data);if(candidateScore(alt,1)>candidateScore(result,1))result=alt;}
-    if(!result.text)return null;results.push(result);
-  }}finally{await worker.setParameters({tessedit_pageseg_mode:'6'});}
-  return {text:results.map(r=>r.text.replace(/\n/g,' ')).join('\n'),confidence:results.reduce((a,r)=>a+r.confidence,0)/results.length,lines:results.length};
-}
 async function makeDraft(src,words,grid,n,p,worker){
   const cells=Array.from({length:n},()=>Array(p).fill(''));
   const total=n*p;let done=0;
@@ -532,10 +507,6 @@ async function makeDraft(src,words,grid,n,p,worker){
         try{const retry=ocrCandidate((await worker.recognize(tile)).data);if(candidateScore(retry,expected)>candidateScore(best,expected))best=retry;}
         finally{await worker.setParameters({tessedit_pageseg_mode:'6'});}
       }
-      if(best.confidence<92||best.lines<expected||best.lines>1||expected>1){
-        const rows=await recognizeRows(tile,worker,Math.max(expected,best.lines));
-        if(rows&&candidateScore(rows,expected)>candidateScore(best,expected))best=rows;
-      }
     }catch(e){}
     // Keep the full-cell reading; if it missed lines that the page pass found, use the page reading instead.
     cells[d][q]=best.text&&(best.lines>=expected||!fallback)?best.text:fallback||best.text;
@@ -561,13 +532,7 @@ $('pread').onclick=async()=>{
   try{
     const src=document.createElement('canvas'),b=crop||{x:0,y:0,w:photoSource.width,h:photoSource.height};src.width=Math.max(1,Math.round(b.w));src.height=Math.max(1,Math.round(b.h));src.getContext('2d').drawImage(photoSource,b.x,b.y,b.w,b.h,0,0,src.width,src.height);
     $('pmsg').textContent='한글 문자 인식 도구 준비 중…';
-    const lang=$('ocrLanguage').value,logger=m=>{if(m.status==='loading language traineddata')$('pmsg').textContent='한글 정밀 학습 자료 준비 중… '+Math.round(m.progress*100)+'%';};
-    try{
-      worker=await Tesseract.createWorker(lang,1,{langPath:'https://tessdata.projectnaptha.com/4.0.0_best',cachePath:'timetable-ocr-best-v1',logger});
-    }catch(e){
-      $('pmsg').textContent='정밀 학습 자료를 불러오지 못해 기본 한글 모델로 전환합니다.';
-      worker=await Tesseract.createWorker(lang,1,{logger});
-    }
+    worker=await Tesseract.createWorker($('ocrLanguage').value,1,{logger:m=>{if(m.status==='loading language traineddata')$('pmsg').textContent='한글 학습 자료 준비 중… '+Math.round(m.progress*100)+'%';}});
     await worker.setParameters({tessedit_pageseg_mode:'11'});
     const {data}=await worker.recognize(src);
     const words=(data.words||[]).filter(z=>z.bbox&&z.text&&z.text.trim());
