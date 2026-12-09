@@ -125,6 +125,37 @@ td.today-col{outline:2px solid var(--gold);}
 #poster #tt tr.lunch td small{font-size:calc(var(--u)*1.2)!important;}
 #poster .deco{max-width:calc(var(--u)*6.5);max-height:calc(var(--u)*4.4);}
 #poster .poster-credit{font-size:calc(var(--u)*.95);color:#9a8f7e;text-align:right;line-height:1.15;padding-right:calc(var(--u)*.45);}
+/* 게시용 디자인 도안 */
+#poster .deco.t-green,#poster .deco.t-sky,#poster .deco.t-chalk{display:none}
+#poster[data-theme="green"] .deco.t-green,#poster[data-theme="sky"] .deco.t-sky,#poster[data-theme="chalk"] .deco.t-chalk{display:block}
+#poster:not([data-theme="cute"]) .deco.t-cute{display:none}
+#poster[data-theme="green"]{background:#fff;border-style:solid;border-color:#00704A}
+#poster[data-theme="green"] .p-cls{background:#00704A;color:#fff;border-color:#00704A}
+#poster[data-theme="green"] .p-title{color:#1E3932}
+#poster[data-theme="green"] #tt tr.lunch td{background:#1E3932;color:#F2F0EB}
+#poster[data-theme="green"] #tt td.per{color:#1E3932}
+#poster[data-theme="sky"]{background:#F4F9FD;border-style:dotted;border-color:#BCD6EC}
+#poster[data-theme="sky"] .p-cls{background:#E1EEF8;color:#2F5E85;border-color:#BCD6EC}
+#poster[data-theme="sky"] .p-title{color:#2F4A66}
+#poster[data-theme="sky"] .p-title .dot{background:#F2B8C6}
+#poster[data-theme="sky"] #tt tr.lunch td{background:#FCE4EA;color:#B5566E}
+#poster[data-theme="sky"] #tt td.per{color:#2F4A66}
+#poster[data-theme="mono"]{background:#fff;border-style:solid;border-color:#2B2B2B}
+#poster[data-theme="mono"] .p-cls{background:#fff;color:#2B2B2B;border-color:#2B2B2B}
+#poster[data-theme="mono"] .p-title{color:#2B2B2B}
+#poster[data-theme="mono"] .p-title .dot{background:#2B2B2B}
+#poster[data-theme="mono"] #tt tr.lunch td{background:#EFEFEF;color:#555}
+#poster[data-theme="mono"] #tt td.per{color:#2B2B2B}
+#poster[data-theme="chalk"]{background:#2F4A3F;border-style:solid;border-color:#A9803A}
+#poster[data-theme="chalk"] .p-cls{background:transparent;color:#F2F0EB;border-color:rgba(255,255,255,.55)}
+#poster[data-theme="chalk"] .p-title{color:#fff}
+#poster[data-theme="chalk"] .p-title .dot{background:#F3D27A}
+#poster[data-theme="chalk"] .p-meta,#poster[data-theme="chalk"] .poster-credit{color:#C9D6CE}
+#poster[data-theme="chalk"] #tt th span{color:#2F4A3F}
+#poster[data-theme="chalk"] #tt td.lesson-cell{background:rgba(255,255,255,.1);border-bottom-color:rgba(0,0,0,.18)}
+#poster[data-theme="chalk"] #tt td.per{color:#F2F0EB}
+#poster[data-theme="chalk"] #tt td.per small{color:#B9C9BF}
+#poster[data-theme="chalk"] #tt tr.lunch td{background:rgba(255,255,255,.14);color:#F3D27A}
 #poster.exporting{min-width:0;margin:0;}
 #poster.exporting .today-col{outline:none;}
 @media print{
@@ -161,7 +192,7 @@ td.today-col{outline:2px solid var(--gold);}
     <div class="grid2">
       <div><label>학급</label><input id="cls" placeholder="예: 1학년 7반"></div>
       <div><label>제목</label><input id="title" placeholder="우리 반 시간표"></div>
-      <div><label>담임 / 학기 (아래 작게 표시)</label><input id="meta" placeholder="예: 2026학년도 2학기 · 담임 노○○"></div>
+      <div style="grid-column:1/-1"><label>담임 / 학기 (아래 작게 표시)</label><input id="meta" placeholder="예: 2026학년도 2학기 · 담임 노○○"></div>
       <div style="display:flex;gap:10px;grid-column:1/-1;max-width:520px;">
         <div style="flex:1"><label>교시 수</label><select id="periods"></select></div>
         <div style="flex:1"><label>점심시간</label><select id="lunch"></select></div>
@@ -221,15 +252,22 @@ td.today-col{outline:2px solid var(--gold);}
   </div>
 
   <div class="paper-tools noprint">
+    <label for="theme">디자인</label>
+    <select id="theme"><option value="cute">귀여운 별·구름</option><option value="green">스타벅스 그린</option><option value="sky">파스텔 하늘</option><option value="mono">깔끔한 흑백</option><option value="chalk">칠판</option></select>
     <label for="paperSize">게시용 용지</label>
     <select id="paperSize"><option value="A3">A3 · 297 × 420 mm</option><option value="A4">A4 · 210 × 297 mm</option></select>
     <span class="hint" id="paperHint">A3 세로형 · 300dpi 이미지</span>
   </div>
   <div class="poster-scroll" id="posterScroll">
-  <div id="poster" data-paper="A3">
-    <svg class="deco" style="top:14px;left:18px" width="46" height="46" viewBox="0 0 24 24"><path d="M12 2l2.9 6.3 6.9.7-5.2 4.6 1.5 6.8L12 17l-6.1 3.4 1.5-6.8L2.2 9l6.9-.7z" fill="#F3D27A"/></svg>
-    <svg class="deco" style="top:52px;left:64px" width="20" height="20" viewBox="0 0 24 24"><path d="M12 2l2.9 6.3 6.9.7-5.2 4.6 1.5 6.8L12 17l-6.1 3.4 1.5-6.8L2.2 9l6.9-.7z" fill="#BFDCCB"/></svg>
-    <svg class="deco" style="top:16px;right:20px" width="74" height="44" viewBox="0 0 74 44"><path d="M18 40a14 14 0 0 1-2-27.8A18 18 0 0 1 50 9a13 13 0 0 1 8 31z" fill="#E6EEF6"/><circle cx="30" cy="27" r="2.2" fill="#6b7b8c"/><circle cx="44" cy="27" r="2.2" fill="#6b7b8c"/><path d="M33 32q4 3 8 0" stroke="#6b7b8c" stroke-width="2" fill="none" stroke-linecap="round"/><circle cx="26" cy="31" r="2.5" fill="#F7C9C2"/><circle cx="48" cy="31" r="2.5" fill="#F7C9C2"/></svg>
+  <div id="poster" data-paper="A3" data-theme="cute">
+    <svg class="deco t-cute" style="top:14px;left:18px" width="46" height="46" viewBox="0 0 24 24"><path d="M12 2l2.9 6.3 6.9.7-5.2 4.6 1.5 6.8L12 17l-6.1 3.4 1.5-6.8L2.2 9l6.9-.7z" fill="#F3D27A"/></svg>
+    <svg class="deco t-cute" style="top:52px;left:64px" width="20" height="20" viewBox="0 0 24 24"><path d="M12 2l2.9 6.3 6.9.7-5.2 4.6 1.5 6.8L12 17l-6.1 3.4 1.5-6.8L2.2 9l6.9-.7z" fill="#BFDCCB"/></svg>
+    <svg class="deco t-cute t-sky" style="top:16px;right:20px" width="74" height="44" viewBox="0 0 74 44"><path d="M18 40a14 14 0 0 1-2-27.8A18 18 0 0 1 50 9a13 13 0 0 1 8 31z" fill="#E6EEF6"/><circle cx="30" cy="27" r="2.2" fill="#6b7b8c"/><circle cx="44" cy="27" r="2.2" fill="#6b7b8c"/><path d="M33 32q4 3 8 0" stroke="#6b7b8c" stroke-width="2" fill="none" stroke-linecap="round"/><circle cx="26" cy="31" r="2.5" fill="#F7C9C2"/><circle cx="48" cy="31" r="2.5" fill="#F7C9C2"/></svg>
+    <svg class="deco t-green" style="top:16px;left:18px" width="40" height="40" viewBox="0 0 24 24"><path d="M5 19C5 10 11 4 20 4c0 9-6 15-15 15z" fill="#00704A"/><path d="M5 19L15 9" stroke="#fff" stroke-width="1.4" stroke-linecap="round"/></svg>
+    <svg class="deco t-green" style="top:16px;right:18px;transform:scaleX(-1)" width="40" height="40" viewBox="0 0 24 24"><path d="M5 19C5 10 11 4 20 4c0 9-6 15-15 15z" fill="#CBA258"/><path d="M5 19L15 9" stroke="#fff" stroke-width="1.4" stroke-linecap="round"/></svg>
+    <svg class="deco t-sky" style="top:22px;left:22px" width="40" height="40" viewBox="0 0 24 24"><path d="M12 21s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.8-8 11-8 11z" fill="#F2B8C6"/></svg>
+    <svg class="deco t-chalk" style="top:14px;left:18px" width="42" height="42" viewBox="0 0 24 24"><path d="M12 2l2.9 6.3 6.9.7-5.2 4.6 1.5 6.8L12 17l-6.1 3.4 1.5-6.8L2.2 9l6.9-.7z" fill="none" stroke="#F2F0EB" stroke-width="1.3" stroke-linejoin="round"/></svg>
+    <svg class="deco t-chalk" style="top:18px;right:22px" width="30" height="30" viewBox="0 0 24 24"><path d="M12 2l2.9 6.3 6.9.7-5.2 4.6 1.5 6.8L12 17l-6.1 3.4 1.5-6.8L2.2 9l6.9-.7z" fill="none" stroke="#F3D27A" stroke-width="1.5" stroke-linejoin="round"/></svg>
     <div class="p-head">
       <span class="p-cls" id="pCls">1학년 7반</span>
       <div class="p-title" id="pTitle">우리 반 시간표</div>
@@ -300,7 +338,7 @@ function renderTable(){
   const days=DAYS.slice(0,S.sat?6:5);
   const today=new Date().getDay()-1;
   let h='<colgroup><col style="width:11%">'+days.map(()=>'<col>').join('')+'</colgroup>';
-  const DC=['#E89A8F','#E8B65C','#7DBB95','#7FA8D6','#A895D1','#D98FB4'];
+  const DC=({green:['#00704A','#1E3932','#CBA258','#3F7D63','#A9803A','#00704A'],sky:['#F2A7B8','#F6C88F','#9FD3C7','#8DB9E2','#B9A6DE','#F2A7B8'],mono:Array(6).fill('#2B2B2B'),chalk:['#F3B6A8','#F3D27A','#A8D8B9','#A9C8EC','#CDB9E8','#F3B6A8']})[S.theme]||['#E89A8F','#E8B65C','#7DBB95','#7FA8D6','#A895D1','#D98FB4'];
   h+='<tr><th class="corner"></th>'+days.map((d,i)=>`<th><span style="background:${DC[i]}">${d}</span></th>`).join('')+'</tr>';
   for(let p=0;p<S.periods;p++){
     h+=`<tr><td class="per">${p+1}교시${S.times[p]?`<small>${esc(S.times[p])}${S.autoTime?'~<br>'+endTime(S.times[p]):''}</small>`:''}</td>`;
@@ -324,12 +362,14 @@ const PAPER_SIZES={A3:{w:297,h:420,pxW:3508,pxH:4961},A4:{w:210,h:297,pxW:2480,p
 function updatePaper(){
   S.paper=S.paper==='A4'?'A4':'A3';
   $('paperSize').value=S.paper;$('poster').dataset.paper=S.paper;
+  S.theme=['cute','green','sky','mono','chalk'].includes(S.theme)?S.theme:'cute';$('theme').value=S.theme;$('poster').dataset.theme=S.theme;
   $('paperPageRule').textContent='@page{size:'+S.paper+' portrait;margin:5mm;}';
   const p=PAPER_SIZES[S.paper];$('paperHint').textContent=S.paper+' 세로형 · '+p.pxW+' × '+p.pxH+'px (300dpi 기준)';
   sizePoster();
 }
 function sizePoster(){const p=$('poster');p.style.setProperty('--u',p.getBoundingClientRect().width/75+'px');}
 $('paperSize').onchange=e=>{S.paper=e.target.value;save();updatePaper();};
+$('theme').onchange=e=>{S.theme=e.target.value;save();updatePaper();renderTable();};
 if(window.ResizeObserver)new ResizeObserver(sizePoster).observe($('poster'));
 else window.addEventListener('resize',sizePoster);
 $('printBtn').onclick=async()=>{updatePaper();if(document.fonts?.ready)await document.fonts.ready;window.print();};
