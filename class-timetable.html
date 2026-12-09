@@ -64,7 +64,11 @@ input:focus,select:focus{outline:none;border-color:var(--green);}
 .ocr-grid{overflow:auto;margin:12px 0;}
 .ocr-grid table{min-width:520px;border-spacing:4px;table-layout:fixed;}
 .ocr-grid th,.ocr-grid td{font-family:inherit;font-size:14px;height:auto;padding:3px;background:transparent;border:none;cursor:default;}
-.ocr-grid td input{font-size:15px;padding:6px;min-width:0;}
+.ocr-grid td textarea{width:100%;min-width:0;min-height:68px;resize:vertical;font-family:inherit;font-size:15px;padding:6px;border:1.5px solid var(--line);border-radius:9px;color:var(--ink);background:#fff;}
+.lesson-cell{overflow-wrap:anywhere;padding:6px 3px;}
+.cell-text{display:block;white-space:pre-line;line-height:1.22;font-size:clamp(11px,2.4vw,24px);}
+.cell-text.multiline{font-size:clamp(11px,2vw,20px);}
+@media(max-width:480px){.lesson-cell{border-radius:12px;padding:4px 2px;}.cell-text{font-size:12px;}}
 #ocrReview h3{color:var(--dark);margin-bottom:6px;}
 #applyOCR{margin-bottom:6px;}
 /* 게시용 시간표 (귀엽게) */
@@ -130,7 +134,6 @@ td.today-col{outline:2px solid var(--gold);}
         <div style="flex:1"><label>토요일</label><select id="sat"><option value="0">없음</option><option value="1">있음</option></select></div>
       </div>
     </div>
-    <label class="teacher-option"><input type="checkbox" id="showTeachers"> 시간표에 담당 선생님 이름도 표시</label>
   </div>
 
   <div class="card" id="entryCard">
@@ -161,7 +164,7 @@ td.today-col{outline:2px solid var(--gold);}
       <div class="photo-tools"><button class="pill" id="clearCrop" type="button">자동 영역으로</button><label><input type="checkbox" id="photoLunch"> 선택 영역에 점심시간 행 포함</label></div>
     </div>
     <p id="pmsg" role="status" aria-live="polite"></p>
-    <div id="ocrReview" hidden><h3>인식 결과 확인</h3><p class="hint">교사 이름은 가능한 한 제외하고 과목만 넣어요. 잘못 읽힌 이름이나 과목은 직접 고친 다음 적용하세요. 기존 시간표는 적용할 때만 바뀝니다.</p><div id="ocrGrid" class="ocr-grid"></div><button class="pill solid" id="applyOCR" type="button">확인한 시간표 적용</button></div>
+    <div id="ocrReview" hidden><h3>인식 결과 확인</h3><p class="hint">과목명, 선생님 이름 등 원본의 각 칸에 있는 글씨를 모두 넣어요. 줄바꿈을 포함해 직접 고칠 수 있어요. 기존 시간표는 적용할 때만 바뀝니다.</p><div id="ocrGrid" class="ocr-grid"></div><button class="pill solid" id="applyOCR" type="button">확인한 시간표 적용</button></div>
     <p class="hint">사진은 브라우저에서 문자 인식하며 서버에 전송하지 않아요. 처음에는 한글 인식 자료를 내려받기 위해 인터넷 연결이 필요해요.</p>
   </div>
   </div>
@@ -230,7 +233,7 @@ function renderSelects(){
   let o='<option value="0">표시 안 함</option>';
   for(let i=1;i<S.periods;i++)o+=`<option value="${i}">${i}교시 뒤</option>`;
   $('lunch').innerHTML=o; if(S.lunch>=S.periods)S.lunch=0; $('lunch').value=S.lunch;
-  $('sat').value=S.sat;$('showTeachers').checked=!!S.showTeachers;
+  $('sat').value=S.sat;
   $('cls').value=S.cls;$('title').value=S.title;$('meta').value=S.meta;
 }
 function renderChips(){
@@ -255,9 +258,9 @@ function renderTable(){
   for(let p=0;p<S.periods;p++){
     h+=`<tr><td class="per">${p+1}교시${S.times[p]?`<small>${esc(S.times[p])}${S.autoTime?'~<br>'+endTime(S.times[p]):''}</small>`:''}</td>`;
     days.forEach((d,di)=>{
-      const v=S.cells[di+'-'+p]||'';const s=subByName(v);
+      const v=S.cells[di+'-'+p]||'';const s=subByName(v)||subByName(colorSubject(v));
       const st=s?`background:${PALETTE[s.c]};color:${INK[s.c]}`:(v?'background:#EEE;color:#555':'');
-      h+=`<td data-k="${di}-${p}" class="${di===today?'today-col':''}" style="${st}">${esc(v)}${v&&S.showTeachers&&S.teachers?.[di+'-'+p]?`<small class="teacher-name">${esc(S.teachers[di+'-'+p])}</small>`:''}</td>`;
+      h+=`<td data-k="${di}-${p}" class="lesson-cell ${di===today?'today-col':''}" style="${st}"><span class="cell-text ${v.includes('\n')?'multiline':''}">${esc(v)}</span>${v&&S.teachers?.[di+'-'+p]?`<small class="teacher-name">${esc(S.teachers[di+'-'+p])}</small>`:''}</td>`;
     });
     h+='</tr>';
     if(S.lunch&&p===S.lunch-1)h+=`<tr class="lunch"><td colspan="${days.length+1}">점심시간${S.autoTime&&S.times[p]?' <small style="font-size:14px;letter-spacing:0.03em;">'+endTime(S.times[p])+'~'+S.times[p+1]+'</small>':''}</td></tr>`;
@@ -297,7 +300,7 @@ $('newSub').addEventListener('keydown',e=>{if(e.key==='Enter')$('addBtn').click(
 ['cls','title','meta'].forEach(id=>$(id).addEventListener('input',e=>{S[id]=e.target.value;save();renderTable();}));
 $('periods').onchange=e=>{S.periods=+e.target.value;if(S.lunch>=S.periods)S.lunch=0;if(S.autoTime)autoTimes();save();all();};
 $('lunch').onchange=e=>{S.lunch=+e.target.value;if(S.start)autoTimes();save();renderTimes();renderTable();};
-$('showTeachers').onchange=e=>{S.showTeachers=e.target.checked;save();renderTable();};
+
 $('sat').onchange=e=>{S.sat=+e.target.value;save();renderTable();};
 function applyAutoTime(){S.start=$('firstStart').value;S.duration=Number($('classDuration').value)===50?50:45;autoTimes();save();renderTimes();renderTable();}
 $('firstStart').addEventListener('change',applyAutoTime);
@@ -430,29 +433,47 @@ function inferGrid(src,words,n,p,lunch,manual){
   if(!y)return null;
   return {x,y,skip};
 }
-function parseSubjectTeacher(ws){
-  const t=ws.slice().sort((a,b)=>Math.abs(center(a).y-center(b).y)<10?center(a).x-center(b).x:center(a).y-center(b).y).map(w=>w.text).join(' ').trim();
-  const norm=t=>String(t||'').replace(/[\s()[\]{}·:：/|,]/g,'');
-  const compact=norm(t);if(!compact)return {subject:'',teacher:''};
-  const known=[...new Set(S.subs.map(s=>s.n).concat(DEFAULT_SUBS,['기가','기술','가정','기술가정','한문','진로','스포츠','자유학기','봉사','보건','중국어','일본어','한국사','통합과학','통합사회','물리학','화학','생명과학','지구과학','수학Ⅰ','수학Ⅱ','공통수학','공통영어','공통국어','과학탐구실험','확률과통계','미적분','기하','독서','문학','경제','한국지리','세계사','사회문화','학교스포츠클럽']))].sort((a,b)=>norm(b).length-norm(a).length);
-  const cleanName=v=>v.replace(/^(담당|교사|선생님)/,'').replace(/(선생님|교사|쌤)$/,'').trim().slice(0,20);
-  for(const k of known){const key=norm(k);if(compact===key)return {subject:k,teacher:''};if(compact.startsWith(key))return {subject:k,teacher:cleanName(compact.slice(key.length))};if(compact.endsWith(key))return {subject:k,teacher:cleanName(compact.slice(0,-key.length))};}
-  // Unknown subject names: keep the first line/token and offer the remainder for review.
-  const parts=t.split(/\s+|[()\/]+/).filter(Boolean);
-  return {subject:(parts[0]||'').slice(0,18),teacher:cleanName(parts.slice(1).join(' '))};
+function colorSubject(value){
+  const norm=t=>String(t||'').normalize('NFKC').replace(/[\s·ㆍ]/g,'');
+  const t=norm(value);if(!t)return '';
+  const known=[...new Set(S.subs.map(s=>s.n).concat(DEFAULT_SUBS))].sort((a,b)=>norm(b).length-norm(a).length);
+  return known.find(k=>{const s=norm(k);return s.length>=2&&t.includes(s);})||'';
 }
-function makeDraft(words,grid,n,p){
+function cellLines(words){
+  const lines=[];
+  for(const w of words.slice().sort((a,b)=>center(a).y-center(b).y)){
+    const p=center(w),height=w.bbox.y1-w.bbox.y0;
+    const line=lines.find(l=>Math.abs(l.y-p.y)<Math.max(4,Math.min(l.height,height)*.55));
+    if(line){line.words.push(w);line.y=line.words.reduce((sum,z)=>sum+center(z).y,0)/line.words.length;}
+    else lines.push({y:p.y,height,words:[w]});
+  }
+  return lines.sort((a,b)=>a.y-b.y).map(l=>l.words.sort((a,b)=>center(a).x-center(b).x).map(z=>z.text).join(' ').trim()).filter(Boolean).join('\n');
+}
+async function makeDraft(src,words,grid,n,p,worker){
   const cells=Array.from({length:n},()=>Array(p).fill(''));
-  for(let d=0;d<n;d++)for(let q=0;q<p;q++){
+  const total=n*p;let done=0;
+  await worker.setParameters({tessedit_pageseg_mode:'6',preserve_interword_spaces:'1'});
+  for(let q=0;q<p;q++)for(let d=0;d<n;d++){
     const row=q+(grid.skip>=0&&q>=grid.skip?1:0);
     const yr=grid.rowBounds?grid.rowBounds[q]:[grid.y[row],grid.y[row+1]];
-    const ws=words.filter(z=>{const a=center(z);return a.x>=grid.x[d]&&a.x<grid.x[d+1]&&a.y>=yr[0]&&a.y<yr[1];});
-    cells[d][q]=parseSubjectTeacher(ws);
+    const x0=grid.x[d],x1=grid.x[d+1],y0=yr[0],y1=yr[1];
+    const ws=words.filter(z=>{const a=center(z);return a.x>=x0&&a.x<x1&&a.y>=y0&&a.y<y1;});
+    const fallback=cellLines(ws);
+    const tile=document.createElement('canvas'),pad=3;
+    const w=Math.max(1,Math.floor(x1-x0)-pad*2),h=Math.max(1,Math.floor(y1-y0)-pad*2);
+    const scale=Math.max(1,Math.min(3,150/h));
+    tile.width=Math.ceil(w*scale)+20;tile.height=Math.ceil(h*scale)+20;
+    const ctx=tile.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,tile.width,tile.height);
+    ctx.drawImage(src,x0+pad,y0+pad,w,h,10,10,w*scale,h*scale);
+    let raw='';
+    try{const {data}=await worker.recognize(tile);raw=String(data.text||'').replace(/\r/g,'').split('\n').map(s=>s.trim()).filter(Boolean).join('\n');}catch(e){}
+    cells[d][q]=raw||fallback;
+    done++;$('pmsg').textContent='칸별 글씨 읽는 중… '+done+'/'+total;
   }return cells;
 }
 function showReview(cells,n,p){
   ocrDraft={cells,n,p};let html='<table><thead><tr><th>교시</th>'+DAYS.slice(0,n).map(d=>'<th>'+d+'</th>').join('')+'</tr></thead><tbody>';
-  for(let q=0;q<p;q++){html+='<tr><th>'+(q+1)+'</th>';for(let d=0;d<n;d++){const v=cells[d][q]||{};html+='<td><input aria-label="'+DAYS[d]+'요일 '+(q+1)+'교시 과목" placeholder="과목" data-kind="subject" data-d="'+d+'" data-q="'+q+'" value="'+esc(v.subject||'')+'"><input aria-label="'+DAYS[d]+'요일 '+(q+1)+'교시 선생님" placeholder="선생님" data-kind="teacher" data-d="'+d+'" data-q="'+q+'" value="'+esc(v.teacher||'')+'"></td>';}html+='</tr>';}
+  for(let q=0;q<p;q++){html+='<tr><th>'+(q+1)+'</th>';for(let d=0;d<n;d++){html+='<td><textarea rows="3" aria-label="'+DAYS[d]+'요일 '+(q+1)+'교시 전체 글씨" placeholder="칸 전체 글씨" data-d="'+d+'" data-q="'+q+'">'+esc(cells[d][q]||'')+'</textarea></td>';}html+='</tr>';}
   $('ocrGrid').innerHTML=html+'</tbody></table>';$('ocrReview').hidden=false;
 }
 $('pread').onclick=async()=>{
@@ -470,9 +491,9 @@ $('pread').onclick=async()=>{
     if(!words.length)throw Error('글자를 읽지 못했어요. 더 선명한 사진으로 시도해 주세요.');
     const grid=inferGrid(src,words,n,p,S.lunch,manual);
     if(!grid){$('pmsg').textContent='표의 경계를 자동으로 찾지 못했어요. 사진에서 과목 칸 영역을 드래그한 뒤 다시 읽어 주세요.';return;}
-    const cells=makeDraft(words,grid,n,p);showReview(cells,n,p);
-    const total=cells.flat().filter(v=>v&&v.subject).length;
-    $('pmsg').textContent=total?'과목 '+total+'칸 인식! 아래 결과를 확인하고 적용해 주세요.':'과목을 인식하지 못했어요. 영역을 다시 지정하거나 아래 칸을 직접 입력해 주세요.';
+    const cells=await makeDraft(src,words,grid,n,p,worker);showReview(cells,n,p);
+    const total=cells.flat().filter(Boolean).length;
+    $('pmsg').textContent=total?'글씨 '+total+'칸 인식! 아래 결과를 확인하고 적용해 주세요.':'과목을 인식하지 못했어요. 영역을 다시 지정하거나 아래 칸을 직접 입력해 주세요.';
   }catch(e){$('pmsg').textContent='인식 실패: '+(e?.message||'인터넷 연결과 사진 상태를 확인해 주세요.');}
   finally{try{await worker?.terminate();}catch(e){}ocrBusy=false;$('pread').disabled=false;$('pfile').disabled=false;}
 };
@@ -480,13 +501,11 @@ $('applyOCR').onclick=()=>{
   if(!ocrDraft)return;
   const {n,p}=ocrDraft;
   if((S.sat?6:5)!==n||S.periods!==p){$('pmsg').textContent='교시 수 또는 요일 설정이 바뀌었어요. 사진을 다시 읽어 주세요.';return;}
-  const next={},teachers={};
-  $('ocrGrid').querySelectorAll('input[data-kind="subject"]').forEach(el=>{const v=el.value.trim();if(v)next[el.dataset.d+'-'+el.dataset.q]=v;});
-  $('ocrGrid').querySelectorAll('input[data-kind="teacher"]').forEach(el=>{const k=el.dataset.d+'-'+el.dataset.q,v=el.value.trim();if(next[k]&&v)teachers[k]=v;});
-  if(!Object.keys(next).length){$('pmsg').textContent='적용할 과목이 없어요.';return;}
-  if(Object.keys(S.cells).length&&!confirm('기존 과목 칸을 인식한 시간표로 바꿀까요?'))return;
-  for(const v of Object.values(next)){if(!subByName(v))S.subs.push({n:v,c:nextColor()});}
-  S.cells=next;S.teachers=teachers;save();all();$('ocrReview').hidden=true;ocrDraft=null;$('pmsg').textContent='시간표에 적용했어요! 과목 칸을 눌러 수정할 수 있어요.';
+  const next={};
+  $('ocrGrid').querySelectorAll('textarea[data-d]').forEach(el=>{const v=el.value.trim();if(v)next[el.dataset.d+'-'+el.dataset.q]=v;});
+  if(!Object.keys(next).length){$('pmsg').textContent='적용할 글씨가 없어요.';return;}
+  if(Object.keys(S.cells).length&&!confirm('기존 칸을 인식한 시간표로 바꿀까요?'))return;
+  S.cells=next;S.teachers={};S.showTeachers=true;save();all();$('ocrReview').hidden=true;ocrDraft=null;$('pmsg').textContent='각 칸의 글씨를 모두 시간표에 적용했어요!';
 };
 let DL=null;
 (async()=>{try{DL=await window.claude?.use('downloads');if(DL)$('imgBtn').style.display='';}catch(e){}})();
