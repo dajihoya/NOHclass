@@ -151,13 +151,13 @@ const DEF_TIMES=['08:50','09:45','10:40','11:35','13:20','14:15','15:10'];
 let S, brush=0;
 
 function fresh(){
-  return {cls:'',title:'',meta:'',periods:6,lunch:4,sat:0,
+  return {cls:'',title:'',meta:'',periods:7,lunch:4,sat:0,sevenPeriodUpdated:true,
     subs:DEFAULT_SUBS.map((n,i)=>({n,c:i%PALETTE.length})),
     cells:{}, times:DEF_TIMES.slice()};
 }
-function load(){try{const v=localStorage.getItem('classTimetable');if(v)return JSON.parse(v);}catch(e){}return fresh();}
+function load(){try{const v=localStorage.getItem('classTimetable');if(v){const saved=JSON.parse(v);if(!saved.sevenPeriodUpdated){saved.periods=Math.max(7,Number(saved.periods)||7);saved.sevenPeriodUpdated=true;}return saved;}}catch(e){}return fresh();}
 function save(){try{localStorage.setItem('classTimetable',JSON.stringify(S));}catch(e){}}
-S=load();
+S=load();save();
 
 const $=id=>document.getElementById(id);
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -271,7 +271,7 @@ $('pread').onclick=async()=>{
   b.disabled=false;
 };
 function applyPhoto(j){
-  const P=Math.max(5,Math.min(8,parseInt(j.periods)||6));S.periods=P;
+  const P=Math.max(5,Math.min(8,parseInt(j.periods)||7));S.periods=P;
   S.sat=j.sat?1:0;
   if(typeof j.cls==='string'&&j.cls.trim())S.cls=j.cls.trim().slice(0,30);
   const L=parseInt(j.lunch);S.lunch=L>0&&L<P?L:0;
