@@ -88,6 +88,8 @@ td:active{transform:scale(.94);}
 .entry-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:4px;background:#F2F0EB;border:1px solid var(--line);border-radius:16px;gap:4px;margin-bottom:15px;}
 .entry-tabs button{border:0;border-radius:12px;background:transparent;padding:12px 7px;color:var(--dark);font:inherit;font-size:16px;cursor:pointer;line-height:1.4;}
 .entry-tabs button[aria-selected="true"]{background:var(--green);color:white;}
+.tlist{margin:12px 0 4px;border:1.5px solid var(--line);border-radius:14px;padding:10px 14px;background:#fff}.tlist summary{cursor:pointer;color:var(--dark);font-size:16px}
+#tlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px}#tlist label{display:flex;align-items:center;gap:8px;margin:0}#tlist b{flex:none;min-width:64px;padding:6px 10px;border-radius:999px;font-weight:normal;text-align:center}#tlist input{padding:7px 10px;font-size:16px}
 .teacher-option{display:flex;gap:8px;align-items:center;margin-top:12px;}.teacher-option input{width:auto;}
 .teacher-name{display:block;font-family:'IsYun','Gowun Dodum',sans-serif;font-size:clamp(10px,1.6vw,15px);font-weight:normal;opacity:.8;margin-top:3px;}
 .ocr-grid input[data-kind="teacher"]{margin-top:4px;font-size:13px;color:#777;background:#faf8f3;}
@@ -117,10 +119,10 @@ td.today-col{outline:2px solid var(--gold);}
 #poster #tt td{height:auto;min-height:0;border-radius:calc(var(--u)*1.55);border-bottom-width:calc(var(--u)*.28);padding:calc(var(--u)*.18) calc(var(--u)*.25);vertical-align:middle;}
 #poster #tt td.per{font-size:calc(var(--u)*1.7);border:0;}
 #poster #tt td.per small{font-size:calc(var(--u)*1.02);margin-top:calc(var(--u)*.1);line-height:1.1;color:#777;}
-#poster #tt .cell-text{font-size:calc(var(--u)*2.12);line-height:1.16;white-space:pre-line;overflow-wrap:anywhere;}
-#poster #tt .cell-text.multiline{font-size:calc(var(--u)*1.6);}
-#poster #tt .cell-text.dense{font-size:calc(var(--u)*1.28);}
-#poster #tt .teacher-name{font-size:calc(var(--u)*1.2);margin-top:0;}
+#poster #tt .cell-text{font-size:calc(var(--u)*2.8);line-height:1.16;white-space:pre-line;overflow-wrap:anywhere;}
+#poster #tt .cell-text.multiline{font-size:calc(var(--u)*2.1);}
+#poster #tt .cell-text.dense{font-size:calc(var(--u)*1.6);}
+#poster #tt .teacher-name{font-size:calc(var(--u)*1.6);margin-top:calc(var(--u)*.2);opacity:.85;}
 #poster #tt tr.lunch td{height:calc(var(--u)*3.5);font-size:calc(var(--u)*2.15);font-weight:700;letter-spacing:.12em;border:0;border-radius:999px;}
 #poster #tt tr.lunch td small{font-size:calc(var(--u)*1.2)!important;}
 #poster .deco{max-width:calc(var(--u)*6.5);max-height:calc(var(--u)*4.4);}
@@ -209,6 +211,7 @@ td.today-col{outline:2px solid var(--gold);}
       <input id="newSub" placeholder="과목 추가 (예: 진로, 스포츠)">
       <button class="pill solid" id="addBtn">추가</button>
     </div>
+    <details class="tlist"><summary>과목별 선생님 이름 넣기</summary><p class="hint" style="margin:6px 0 8px">적은 이름이 시간표의 과목 아래에 작게 들어가요.</p><div id="tlist"></div></details>
     <p class="hint">과목을 하나 고른 뒤 아래 시간표 칸을 누르면 그 과목이 들어가요. 같은 칸을 한 번 더 누르면 지워져요. 과목 옆 ✕를 누르면 목록에서 빠져요.</p>
   </div>
     <div id="photoCard" role="tabpanel" aria-labelledby="photoTab" hidden>
@@ -321,6 +324,7 @@ function renderChips(){
   let h=S.subs.map((s,i)=>`<button class="chip ${brush===i?'on':''}" data-i="${i}" style="background:${PALETTE[s.c]};color:${INK[s.c]}">${esc(s.n)}<span class="x" data-del="${i}">✕</span></button>`).join('');
   h+=`<button class="chip eraser ${brush===-1?'on':''}" data-i="-1">지우개</button>`;
   $('chips').innerHTML=h;
+  if(!$('tlist').contains(document.activeElement))$('tlist').innerHTML=S.subs.map((s,i)=>`<label><b style="background:${PALETTE[s.c]};color:${INK[s.c]}">${esc(s.n)}</b><input data-ti="${i}" placeholder="선생님 이름" value="${esc(s.t||'')}"></label>`).join('');
 }
 function renderTimes(){
   $('firstStart').value=S.start||'';
@@ -341,7 +345,7 @@ function renderTable(){
     days.forEach((d,di)=>{
       const v=S.cells[di+'-'+p]||'';const s=subByName(v)||subByName(colorSubject(v));
       const st=s?`background:${PALETTE[s.c]};color:${INK[s.c]}`:(v?'background:#EEE;color:#555':'');
-      h+=`<td data-k="${di}-${p}" class="lesson-cell ${di===today?'today-col':''}" style="${st}"><span class="cell-text ${v.includes('\n')?'multiline':''} ${v.split('\n').length>=4||v.length>34?'dense':''}">${esc(v)}</span>${v&&S.teachers?.[di+'-'+p]?`<small class="teacher-name">${esc(S.teachers[di+'-'+p])}</small>`:''}</td>`;
+      h+=`<td data-k="${di}-${p}" class="lesson-cell ${di===today?'today-col':''}" style="${st}"><span class="cell-text ${v.includes('\n')?'multiline':''} ${v.split('\n').length>=4||v.length>34?'dense':''}">${esc(v)}</span>${(()=>{const tn=v?(S.teachers?.[di+'-'+p]||(s&&s.t)||''):'';return tn?`<small class="teacher-name">${esc(tn)}</small>`:''})()}</td>`;
     });
     h+='</tr>';
     if(S.lunch&&p===S.lunch-1)h+=`<tr class="lunch"><td colspan="${days.length+1}">점심시간${S.autoTime&&S.times[p]?' <small style="font-size:14px;letter-spacing:0.03em;">'+endTime(S.times[p])+'~'+S.times[p+1]+'</small>':''}</td></tr>`;
@@ -379,6 +383,7 @@ $('chips').addEventListener('click',e=>{
   const b=e.target.closest('.chip');if(!b)return;brush=+b.dataset.i;renderChips();
 });
 function confirmLike(n){return true;}
+$('tlist').addEventListener('input',e=>{const i=e.target.dataset.ti;if(i===undefined||!S.subs[+i])return;S.subs[+i].t=e.target.value.trim();save();renderTable();});
 $('tt').addEventListener('click',e=>{
   const td=e.target.closest('td[data-k]');if(!td)return;
   const k=td.dataset.k;
