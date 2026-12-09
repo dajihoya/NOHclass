@@ -97,14 +97,14 @@ td.per small{display:block;font-size:12px;color:#aaa;margin-top:2px;font-family:
 tr.lunch td{height:42px;background:#FFF1D6;color:#b0812f;font-size:23px;font-weight:700;letter-spacing:0.12em;cursor:default;border-radius:999px;border:none;}
 td.today-col{outline:2px solid var(--gold);}
 .p-foot{display:flex;justify-content:space-between;color:#999;font-size:14px;margin-top:10px;}
-/* ISO A-series landscape poster; same layout at either physical paper size. */
+/* ISO A-series portrait poster; same layout at either physical paper size. */
 .paper-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:4px 0 12px;}
 .paper-tools label{margin:0;color:var(--dark);font-size:16px;}
 .paper-tools select{width:auto;min-width:165px;}
 .paper-tools .hint{margin:0;}
 .poster-scroll{overflow-x:auto;padding:2px 0 5px;}
-#poster{--u:10px;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:calc(var(--u)*.45);width:100%;min-width:730px;aspect-ratio:420/297;border-width:calc(var(--u)*.28);border-radius:calc(var(--u)*2.6);padding:calc(var(--u)*2.15) calc(var(--u)*2.5) calc(var(--u)*1.5);}
-#poster[data-paper="A4"]{aspect-ratio:297/210;}
+#poster{--u:10px;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:calc(var(--u)*.45);width:100%;min-width:560px;aspect-ratio:297/420;border-width:calc(var(--u)*.28);border-radius:calc(var(--u)*2.6);padding:calc(var(--u)*2.15) calc(var(--u)*2.5) calc(var(--u)*1.5);}
+#poster[data-paper="A4"]{aspect-ratio:210/297;}
 #poster .p-head{margin:0;}
 #poster .p-cls{font-size:calc(var(--u)*1.65);padding:calc(var(--u)*.28) calc(var(--u)*1.7);border-width:calc(var(--u)*.16);}
 #poster .p-title{font-size:calc(var(--u)*3.45);line-height:1.12;margin:calc(var(--u)*.5) 0 calc(var(--u)*.1);}
@@ -132,14 +132,14 @@ td.today-col{outline:2px solid var(--gold);}
   .wrap{padding:0!important;max-width:none!important;margin:0!important;}
   header,.card,.noprint,.paper-tools{display:none!important;}
   .poster-scroll{overflow:visible!important;padding:0!important;}
-  #poster{--u:4.055mm!important;width:405.5mm!important;height:286.7mm!important;min-width:0!important;max-width:none!important;margin:0 auto!important;break-inside:avoid;page-break-inside:avoid;}
-  #poster[data-paper="A4"]{--u:2.826mm!important;width:282.6mm!important;height:199.8mm!important;}
+  #poster{--u:3.823mm!important;width:286.7mm!important;height:405.5mm!important;min-width:0!important;max-width:none!important;margin:0 auto!important;break-inside:avoid;page-break-inside:avoid;}
+  #poster[data-paper="A4"]{--u:2.664mm!important;width:199.8mm!important;height:282.6mm!important;}
   #poster #tt td.today-col{outline:none!important;}
   *{-webkit-print-color-adjust:exact;print-color-adjust:exact;}
 }
 
 </style>
-<style id="paperPageRule">@page{size:A3 landscape;margin:5mm;}</style>
+<style id="paperPageRule">@page{size:A3 portrait;margin:5mm;}</style>
 </head>
 <body>
 <div class="wrap">
@@ -222,8 +222,8 @@ td.today-col{outline:2px solid var(--gold);}
 
   <div class="paper-tools noprint">
     <label for="paperSize">게시용 용지</label>
-    <select id="paperSize"><option value="A3">A3 · 420 × 297 mm</option><option value="A4">A4 · 297 × 210 mm</option></select>
-    <span class="hint" id="paperHint">A3 가로형 · 300dpi 이미지</span>
+    <select id="paperSize"><option value="A3">A3 · 297 × 420 mm</option><option value="A4">A4 · 210 × 297 mm</option></select>
+    <span class="hint" id="paperHint">A3 세로형 · 300dpi 이미지</span>
   </div>
   <div class="poster-scroll" id="posterScroll">
   <div id="poster" data-paper="A3">
@@ -320,15 +320,15 @@ function renderTable(){
   $('pTitle').insertAdjacentHTML('beforeend','<span class="dot"></span>');
   $('pMeta').textContent=S.meta;
 }
-const PAPER_SIZES={A3:{w:420,h:297,pxW:4961,pxH:3508},A4:{w:297,h:210,pxW:3508,pxH:2480}};
+const PAPER_SIZES={A3:{w:297,h:420,pxW:3508,pxH:4961},A4:{w:210,h:297,pxW:2480,pxH:3508}};
 function updatePaper(){
   S.paper=S.paper==='A4'?'A4':'A3';
   $('paperSize').value=S.paper;$('poster').dataset.paper=S.paper;
-  $('paperPageRule').textContent='@page{size:'+S.paper+' landscape;margin:5mm;}';
-  const p=PAPER_SIZES[S.paper];$('paperHint').textContent=S.paper+' 가로형 · '+p.pxW+' × '+p.pxH+'px (300dpi 기준)';
+  $('paperPageRule').textContent='@page{size:'+S.paper+' portrait;margin:5mm;}';
+  const p=PAPER_SIZES[S.paper];$('paperHint').textContent=S.paper+' 세로형 · '+p.pxW+' × '+p.pxH+'px (300dpi 기준)';
   sizePoster();
 }
-function sizePoster(){const p=$('poster');p.style.setProperty('--u',p.getBoundingClientRect().width/100+'px');}
+function sizePoster(){const p=$('poster');p.style.setProperty('--u',p.getBoundingClientRect().width/75+'px');}
 $('paperSize').onchange=e=>{S.paper=e.target.value;save();updatePaper();};
 if(window.ResizeObserver)new ResizeObserver(sizePoster).observe($('poster'));
 else window.addEventListener('resize',sizePoster);
@@ -380,7 +380,7 @@ $('imgBtn').onclick=async()=>{
     if(document.fonts?.ready)await document.fonts.ready;
     const paper=PAPER_SIZES[S.paper]||PAPER_SIZES.A3,baseWidth=1120,baseHeight=baseWidth*paper.h/paper.w;
     holder=document.createElement('div');holder.style.cssText='position:absolute;left:-100000px;top:0;width:'+baseWidth+'px;pointer-events:none;';
-    const poster=$('poster').cloneNode(true);poster.classList.add('exporting');poster.style.width=baseWidth+'px';poster.style.height=baseHeight+'px';poster.style.setProperty('--u',baseWidth/100+'px');poster.querySelectorAll('.today-col').forEach(el=>el.classList.remove('today-col'));
+    const poster=$('poster').cloneNode(true);poster.classList.add('exporting');poster.style.width=baseWidth+'px';poster.style.height=baseHeight+'px';poster.style.setProperty('--u',baseWidth/75+'px');poster.querySelectorAll('.today-col').forEach(el=>el.classList.remove('today-col'));
     holder.appendChild(poster);document.body.appendChild(holder);
     const raw=await html2canvas(poster,{scale:paper.pxW/baseWidth,backgroundColor:'#ffffff',width:baseWidth,height:baseHeight,windowWidth:Math.max(1400,window.innerWidth),windowHeight:Math.max(1000,window.innerHeight)});
     const final=document.createElement('canvas');final.width=paper.pxW;final.height=paper.pxH;const ctx=final.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,final.width,final.height);ctx.drawImage(raw,0,0,final.width,final.height);
