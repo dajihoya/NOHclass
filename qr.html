@@ -2,6 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
+<meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>QR코드 자동 생성기</title>
 <meta name="claude:search" content="주소나 글을 입력하면 바로 QR코드가 만들어지는 도구입니다. 한 개씩 만들거나, 여러 줄을 넣어 QR코드 카드를 한꺼번에 만들 수 있습니다. 색과 크기, 아래 이름표를 고를 수 있고 이미지를 길게 눌러 저장합니다. 초록과 크림색의 깔끔한 화면입니다.">
@@ -12,13 +13,13 @@
    PICTURE 크게 보이는 QR 카드 자체
    COLOUR 크림 바탕, 초록 주색, 금색 포인트
    LAYOUT 위 탭, 왼쪽 입력, 오른쪽 큰 QR (좁으면 위아래) */
-:root{color-scheme:light dark;--bg:light-dark(#f7f1e3,#18221e);--card:light-dark(#fffdf8,#22302a);--ink:light-dark(#2b3a33,#eef1ec);--sub:light-dark(#86907f,#a7b2ac);--line:light-dark(#eadfc8,#34463d);--g:#3f9a72;--gl:light-dark(#e3f1e8,#2a4237);--gd:#2e6b52;--gold:#d9b46a;--pink:#f3b6b0}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:only light;--bg:#FCF9F2;--card:#FFFFFF;--ink:#253A32;--sub:#586D62;--line:#E5DED0;--g:#337C60;--gl:#EAF7EF;--gd:#275C46;--gold:#D9B46A;--pink:#F3B6B0}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Gowun Dodum","Apple SD Gothic Neo",sans-serif;overflow-x:clip}
 h1,.tabs button,.pills button,.btn,.l,.tag{font-family:Jua,"Gowun Dodum",sans-serif;font-weight:400!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 button,input,textarea,select{font:inherit;color:inherit}
+textarea::placeholder,input::placeholder{color:#6B796F;opacity:1}
 </style>
 </head>
 <body>
@@ -29,9 +30,8 @@ button,input,textarea,select{font:inherit;color:inherit}
 .mascot{width:74px;height:74px;flex:none}
 .mascot .eye{animation:blink 4s infinite;transform-origin:center;transform-box:fill-box}
 @keyframes blink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
-.tag{display:inline-block;background:var(--gold);color:#fff;font-size:14px;padding:2px 12px;border-radius:99px}
+.tag{display:inline-block;background:#F6E6BD;color:#72541F;font-size:14px;padding:2px 12px;border-radius:99px}
 h1{margin:4px 0 0;font-size:clamp(28px,4vw,38px);line-height:1.1;color:var(--gd)}
-:root[data-theme=dark] h1{color:#bfe3cf}
 .subt{margin:0;color:var(--sub);font-size:15px}
 .tabs{display:flex;gap:6px;background:var(--card);border:2px solid var(--line);padding:4px;border-radius:99px}
 .tabs button{border:0;background:none;padding:6px 16px;border-radius:99px;cursor:pointer;font-size:16px;min-height:40px}
@@ -40,15 +40,13 @@ h1{margin:4px 0 0;font-size:clamp(28px,4vw,38px);line-height:1.1;color:var(--gd)
 @media(max-width:760px){.grid{grid-template-columns:1fr}}
 .card{background:var(--card);border:2px solid var(--line);border-radius:28px;padding:22px;box-shadow:0 5px 0 var(--line)}
 label.l,.l{display:block;margin:0 0 8px;font-size:17px;color:var(--gd)}
-:root[data-theme=dark] .l{color:#bfe3cf}
-textarea,input[type=text]{width:100%;border:2px solid var(--line);border-radius:18px;padding:12px 14px;background:transparent;font-size:16px;resize:vertical}
+textarea,input[type=text]{width:100%;border:2px solid var(--line);border-radius:18px;padding:12px 14px;background:#FFFDF8;font-size:16px;resize:vertical}
 textarea:focus,input:focus,button:focus-visible{outline:3px solid var(--gold);outline-offset:1px}
 .row{margin-top:18px}
 .pills{display:flex;flex-wrap:wrap;gap:8px}
 .pills button{border:2px solid var(--line);background:transparent;border-radius:99px;padding:6px 15px;cursor:pointer;min-height:42px;font-size:16px;transition:transform .15s}
 .pills button:active{transform:scale(.94)}
 .pills button.on{border-color:var(--g);background:var(--gl);color:var(--gd)}
-:root[data-theme=dark] .pills button.on{color:#bfe3cf}
 .dot{display:inline-block;width:16px;height:16px;border-radius:50%;vertical-align:-2px;margin-right:6px}
 .out{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;min-height:380px;background:var(--gl)}
 .out img{width:min(100%,360px);border-radius:24px;border:3px solid #fff;background:#fff;box-shadow:0 6px 0 var(--line)}
