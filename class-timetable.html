@@ -97,16 +97,49 @@ td.per small{display:block;font-size:12px;color:#aaa;margin-top:2px;font-family:
 tr.lunch td{height:42px;background:#FFF1D6;color:#b0812f;font-size:23px;font-weight:700;letter-spacing:0.12em;cursor:default;border-radius:999px;border:none;}
 td.today-col{outline:2px solid var(--gold);}
 .p-foot{display:flex;justify-content:space-between;color:#999;font-size:14px;margin-top:10px;}
+/* ISO A-series landscape poster; same layout at either physical paper size. */
+.paper-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:4px 0 12px;}
+.paper-tools label{margin:0;color:var(--dark);font-size:16px;}
+.paper-tools select{width:auto;min-width:165px;}
+.paper-tools .hint{margin:0;}
+.poster-scroll{overflow-x:auto;padding:2px 0 5px;}
+#poster{--u:10px;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:calc(var(--u)*.45);width:100%;min-width:730px;aspect-ratio:420/297;border-width:calc(var(--u)*.28);border-radius:calc(var(--u)*2.6);padding:calc(var(--u)*2.15) calc(var(--u)*2.5) calc(var(--u)*1.5);}
+#poster[data-paper="A4"]{aspect-ratio:297/210;}
+#poster .p-head{margin:0;}
+#poster .p-cls{font-size:calc(var(--u)*1.65);padding:calc(var(--u)*.28) calc(var(--u)*1.7);border-width:calc(var(--u)*.16);}
+#poster .p-title{font-size:calc(var(--u)*3.45);line-height:1.12;margin:calc(var(--u)*.5) 0 calc(var(--u)*.1);}
+#poster .p-title .dot{width:calc(var(--u)*.8);height:calc(var(--u)*.8);margin:0 calc(var(--u)*.8);}
+#poster .p-meta{font-size:calc(var(--u)*1.25);line-height:1.15;}
+#poster .p-meta:empty{display:none;}
+#poster #tt{height:100%;min-height:0;border-spacing:calc(var(--u)*.55);table-layout:fixed;}
+#poster #tt th{height:calc(var(--u)*4.2);padding:0;}
+#poster #tt th span{width:calc(var(--u)*3.8);height:calc(var(--u)*3.8);line-height:calc(var(--u)*3.8);font-size:calc(var(--u)*2);}
+#poster #tt td{height:auto;min-height:0;border-radius:calc(var(--u)*1.55);border-bottom-width:calc(var(--u)*.28);padding:calc(var(--u)*.18) calc(var(--u)*.25);vertical-align:middle;}
+#poster #tt td.per{font-size:calc(var(--u)*1.7);border:0;}
+#poster #tt td.per small{font-size:calc(var(--u)*1.02);margin-top:calc(var(--u)*.1);line-height:1.1;color:#777;}
+#poster #tt .cell-text{font-size:calc(var(--u)*2.12);line-height:1.16;white-space:pre-line;overflow-wrap:anywhere;}
+#poster #tt .cell-text.multiline{font-size:calc(var(--u)*1.6);}
+#poster #tt .cell-text.dense{font-size:calc(var(--u)*1.28);}
+#poster #tt .teacher-name{font-size:calc(var(--u)*1.2);margin-top:0;}
+#poster #tt tr.lunch td{height:calc(var(--u)*3.5);font-size:calc(var(--u)*2.15);font-weight:700;letter-spacing:.12em;border:0;border-radius:999px;}
+#poster #tt tr.lunch td small{font-size:calc(var(--u)*1.2)!important;}
+#poster .deco{max-width:calc(var(--u)*6.5);max-height:calc(var(--u)*4.4);}
+#poster .poster-credit{font-size:calc(var(--u)*.95);color:#9a8f7e;text-align:right;line-height:1.15;padding-right:calc(var(--u)*.45);}
+#poster.exporting{min-width:0;margin:0;}
+#poster.exporting .today-col{outline:none;}
 @media print{
-  @page{size:A4 landscape;margin:10mm;}
-  body{background:#fff;}
-  .wrap{padding:0;max-width:none;}
-  header,.card,.noprint{display:none!important;}
-  #poster{border:none;padding:0;}
-  td.today-col{outline:none;}
+  html,body{margin:0!important;padding:0!important;background:#fff;}
+  .wrap{padding:0!important;max-width:none!important;margin:0!important;}
+  header,.card,.noprint,.paper-tools{display:none!important;}
+  .poster-scroll{overflow:visible!important;padding:0!important;}
+  #poster{--u:4.055mm!important;width:405.5mm!important;height:286.7mm!important;min-width:0!important;max-width:none!important;margin:0 auto!important;break-inside:avoid;page-break-inside:avoid;}
+  #poster[data-paper="A4"]{--u:2.826mm!important;width:282.6mm!important;height:199.8mm!important;}
+  #poster #tt td.today-col{outline:none!important;}
   *{-webkit-print-color-adjust:exact;print-color-adjust:exact;}
 }
+
 </style>
+<style id="paperPageRule">@page{size:A3 landscape;margin:5mm;}</style>
 </head>
 <body>
 <div class="wrap">
@@ -118,6 +151,7 @@ td.today-col{outline:2px solid var(--gold);}
     </div>
     <div class="btns">
       <button class="pill" id="resetBtn">새로 만들기</button>
+      <button class="pill" id="printBtn">인쇄</button>
       <button class="pill solid" id="imgBtn">이미지로 저장 (인쇄·게시용)</button>
     </div>
   </header>
@@ -186,7 +220,13 @@ td.today-col{outline:2px solid var(--gold);}
     <div class="times" id="times"></div>
   </div>
 
-  <div id="poster">
+  <div class="paper-tools noprint">
+    <label for="paperSize">게시용 용지</label>
+    <select id="paperSize"><option value="A3">A3 · 420 × 297 mm</option><option value="A4">A4 · 297 × 210 mm</option></select>
+    <span class="hint" id="paperHint">A3 가로형 · 300dpi 이미지</span>
+  </div>
+  <div class="poster-scroll" id="posterScroll">
+  <div id="poster" data-paper="A3">
     <svg class="deco" style="top:14px;left:18px" width="46" height="46" viewBox="0 0 24 24"><path d="M12 2l2.9 6.3 6.9.7-5.2 4.6 1.5 6.8L12 17l-6.1 3.4 1.5-6.8L2.2 9l6.9-.7z" fill="#F3D27A"/></svg>
     <svg class="deco" style="top:52px;left:64px" width="20" height="20" viewBox="0 0 24 24"><path d="M12 2l2.9 6.3 6.9.7-5.2 4.6 1.5 6.8L12 17l-6.1 3.4 1.5-6.8L2.2 9l6.9-.7z" fill="#BFDCCB"/></svg>
     <svg class="deco" style="top:16px;right:20px" width="74" height="44" viewBox="0 0 74 44"><path d="M18 40a14 14 0 0 1-2-27.8A18 18 0 0 1 50 9a13 13 0 0 1 8 31z" fill="#E6EEF6"/><circle cx="30" cy="27" r="2.2" fill="#6b7b8c"/><circle cx="44" cy="27" r="2.2" fill="#6b7b8c"/><path d="M33 32q4 3 8 0" stroke="#6b7b8c" stroke-width="2" fill="none" stroke-linecap="round"/><circle cx="26" cy="31" r="2.5" fill="#F7C9C2"/><circle cx="48" cy="31" r="2.5" fill="#F7C9C2"/></svg>
@@ -196,6 +236,8 @@ td.today-col{outline:2px solid var(--gold);}
       <div class="p-meta" id="pMeta"></div>
     </div>
     <table id="tt"></table>
+    <div class="poster-credit">© 2026 노글라쓰</div>
+  </div>
   </div>
 </div>
 
@@ -218,9 +260,9 @@ let S, brush=0;
 function fresh(){
   return {cls:'',title:'',meta:'',periods:7,lunch:4,sat:0,sevenPeriodUpdated:true,
     subs:DEFAULT_SUBS.map((n,i)=>({n,c:i%PALETTE.length})),
-    cells:{},teachers:{},showTeachers:false, times:DEF_TIMES.slice(), start:'08:50',duration:45,autoTime:true};
+    cells:{},teachers:{},showTeachers:false,paper:'A3', times:DEF_TIMES.slice(), start:'08:50',duration:45,autoTime:true};
 }
-function load(){try{const v=localStorage.getItem('classTimetable');if(v){const saved=JSON.parse(v);if(!saved.sevenPeriodUpdated){saved.periods=Math.max(7,Number(saved.periods)||7);saved.sevenPeriodUpdated=true;}saved.teachers=saved.teachers||{};saved.showTeachers=!!saved.showTeachers;saved.duration=Number(saved.duration)===50?50:45;saved.start=saved.times?.[0]||'';if(typeof saved.autoTime!=='boolean')saved.autoTime=false;return saved;}}catch(e){}return fresh();}
+function load(){try{const v=localStorage.getItem('classTimetable');if(v){const saved=JSON.parse(v);if(!saved.sevenPeriodUpdated){saved.periods=Math.max(7,Number(saved.periods)||7);saved.sevenPeriodUpdated=true;}saved.paper=saved.paper==='A4'?'A4':'A3';saved.teachers=saved.teachers||{};saved.showTeachers=!!saved.showTeachers;saved.duration=Number(saved.duration)===50?50:45;saved.start=saved.times?.[0]||'';if(typeof saved.autoTime!=='boolean')saved.autoTime=false;return saved;}}catch(e){}return fresh();}
 function save(){try{localStorage.setItem('classTimetable',JSON.stringify(S));}catch(e){}}
 S=load();save();
 
@@ -265,7 +307,7 @@ function renderTable(){
     days.forEach((d,di)=>{
       const v=S.cells[di+'-'+p]||'';const s=subByName(v)||subByName(colorSubject(v));
       const st=s?`background:${PALETTE[s.c]};color:${INK[s.c]}`:(v?'background:#EEE;color:#555':'');
-      h+=`<td data-k="${di}-${p}" class="lesson-cell ${di===today?'today-col':''}" style="${st}"><span class="cell-text ${v.includes('\n')?'multiline':''}">${esc(v)}</span>${v&&S.teachers?.[di+'-'+p]?`<small class="teacher-name">${esc(S.teachers[di+'-'+p])}</small>`:''}</td>`;
+      h+=`<td data-k="${di}-${p}" class="lesson-cell ${di===today?'today-col':''}" style="${st}"><span class="cell-text ${v.includes('\n')?'multiline':''} ${v.split('\n').length>=4||v.length>34?'dense':''}">${esc(v)}</span>${v&&S.teachers?.[di+'-'+p]?`<small class="teacher-name">${esc(S.teachers[di+'-'+p])}</small>`:''}</td>`;
     });
     h+='</tr>';
     if(S.lunch&&p===S.lunch-1)h+=`<tr class="lunch"><td colspan="${days.length+1}">점심시간${S.autoTime&&S.times[p]?' <small style="font-size:14px;letter-spacing:0.03em;">'+endTime(S.times[p])+'~'+S.times[p+1]+'</small>':''}</td></tr>`;
@@ -278,7 +320,20 @@ function renderTable(){
   $('pTitle').insertAdjacentHTML('beforeend','<span class="dot"></span>');
   $('pMeta').textContent=S.meta;
 }
-function all(){renderSelects();renderChips();renderTimes();renderTable();}
+const PAPER_SIZES={A3:{w:420,h:297,pxW:4961,pxH:3508},A4:{w:297,h:210,pxW:3508,pxH:2480}};
+function updatePaper(){
+  S.paper=S.paper==='A4'?'A4':'A3';
+  $('paperSize').value=S.paper;$('poster').dataset.paper=S.paper;
+  $('paperPageRule').textContent='@page{size:'+S.paper+' landscape;margin:5mm;}';
+  const p=PAPER_SIZES[S.paper];$('paperHint').textContent=S.paper+' 가로형 · '+p.pxW+' × '+p.pxH+'px (300dpi 기준)';
+  sizePoster();
+}
+function sizePoster(){const p=$('poster');p.style.setProperty('--u',p.getBoundingClientRect().width/100+'px');}
+$('paperSize').onchange=e=>{S.paper=e.target.value;save();updatePaper();};
+if(window.ResizeObserver)new ResizeObserver(sizePoster).observe($('poster'));
+else window.addEventListener('resize',sizePoster);
+$('printBtn').onclick=async()=>{updatePaper();if(document.fonts?.ready)await document.fonts.ready;window.print();};
+function all(){renderSelects();renderChips();renderTimes();renderTable();updatePaper();}
 
 $('chips').addEventListener('click',e=>{
   const del=e.target.dataset.del;
@@ -318,16 +373,21 @@ $('resetBtn').onclick=()=>{
   else{b.dataset.arm=1;b.textContent='한 번 더 누르면 초기화';setTimeout(()=>{if(b.dataset.arm){delete b.dataset.arm;b.textContent='새로 만들기';}},2500);}
 };
 $('imgBtn').onclick=async()=>{
-  if(!window.html2canvas)return;
-  document.querySelectorAll('.today-col').forEach(t=>t.classList.remove('today-col'));
-  const b=$('imgBtn');b.textContent='만드는 중…';
+  if(!window.html2canvas){alert('이미지 저장 도구를 불러오지 못했어요. 새로고침해 주세요.');return;}
+  const b=$('imgBtn');if(b.disabled)return;b.disabled=true;b.textContent='만드는 중…';
+  let holder=null;
   try{
-    const c=await html2canvas($('poster'),{scale:2,backgroundColor:'#ffffff'});
-    renderTable();
-    const blob=await new Promise(r=>c.toBlob(r,'image/png'));
-    if(!blob)throw new Error('PNG 생성 실패'); const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=(S.cls||'학급')+' 시간표.png';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
-  }catch(e){renderTable();alert('이미지 저장에 실패했어요. 다시 시도해 주세요.');}
-  b.textContent='이미지로 저장 (인쇄·게시용)';
+    if(document.fonts?.ready)await document.fonts.ready;
+    const paper=PAPER_SIZES[S.paper]||PAPER_SIZES.A3,baseWidth=1120,baseHeight=baseWidth*paper.h/paper.w;
+    holder=document.createElement('div');holder.style.cssText='position:absolute;left:-100000px;top:0;width:'+baseWidth+'px;pointer-events:none;';
+    const poster=$('poster').cloneNode(true);poster.classList.add('exporting');poster.style.width=baseWidth+'px';poster.style.height=baseHeight+'px';poster.style.setProperty('--u',baseWidth/100+'px');poster.querySelectorAll('.today-col').forEach(el=>el.classList.remove('today-col'));
+    holder.appendChild(poster);document.body.appendChild(holder);
+    const raw=await html2canvas(poster,{scale:paper.pxW/baseWidth,backgroundColor:'#ffffff',width:baseWidth,height:baseHeight,windowWidth:Math.max(1400,window.innerWidth),windowHeight:Math.max(1000,window.innerHeight)});
+    const final=document.createElement('canvas');final.width=paper.pxW;final.height=paper.pxH;const ctx=final.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,final.width,final.height);ctx.drawImage(raw,0,0,final.width,final.height);
+    const blob=await new Promise(res=>final.toBlob(res,'image/png'));if(!blob)throw Error('PNG 생성 실패');
+    const url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download=(S.cls||'학급')+' 시간표_'+S.paper+'.png';document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
+  }catch(e){alert('이미지 저장에 실패했어요. 다시 시도해 주세요.');}
+  finally{holder?.remove();b.disabled=false;b.textContent='이미지로 저장 (인쇄·게시용)';}
 };
 /* 사진으로 만들기 — 브라우저 OCR, 검토 후 적용 */
 let photoSource=null, crop=null, dragStart=null, ocrDraft=null, ocrBusy=false;
