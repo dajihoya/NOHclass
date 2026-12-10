@@ -126,6 +126,11 @@ td.today-col{outline:2px solid var(--gold);}
 #poster #tt tr.lunch td{height:calc(var(--u)*3.5);font-size:calc(var(--u)*2.15);font-weight:700;letter-spacing:.12em;border:0;border-radius:999px;}
 #poster #tt tr.lunch td small{font-size:calc(var(--u)*1.2)!important;}
 #poster .deco{max-width:calc(var(--u)*6.5);max-height:calc(var(--u)*4.4);}
+#poster .p-bottom{display:flex;align-items:flex-end;justify-content:space-between;gap:calc(var(--u)*1)}
+#poster .p-art{display:flex;align-items:flex-end;gap:calc(var(--u)*.9);padding-left:calc(var(--u)*.6)}
+#poster .p-art svg{height:calc(var(--u)*6.5);width:auto}
+#poster .p-art svg:last-child{height:calc(var(--u)*4)}
+#poster[data-theme="mono"] .p-art{display:none}
 #poster .poster-credit{font-size:calc(var(--u)*.95);color:#9a8f7e;text-align:right;line-height:1.15;padding-right:calc(var(--u)*.45);}
 /* 게시용 디자인 도안 */
 #poster .deco.t-green,#poster .deco.t-sky,#poster .deco.t-chalk{display:none}
@@ -273,7 +278,7 @@ td.today-col{outline:2px solid var(--gold);}
       <div class="p-meta" id="pMeta"></div>
     </div>
     <table id="tt"></table>
-    <div class="poster-credit">© 2026 노글라쓰</div>
+    <div class="p-bottom"><div class="p-art" aria-hidden="true"><svg viewBox="0 0 90 50"><g transform="rotate(-8 45 25)"><rect x="18" y="14" width="52" height="22" rx="4" fill="#F6D36B"/><rect x="62" y="14" width="10" height="22" fill="#C9C3B6"/><rect x="70" y="14" width="12" height="22" rx="5" fill="#F4A9A0"/><path d="M18 14L4 25l14 11z" fill="#F3E2C4"/><path d="M8 22L4 25l4 3z" fill="#4a3b33"/><circle cx="35" cy="24" r="1.8" fill="#4a3b33"/><circle cx="45" cy="24" r="1.8" fill="#4a3b33"/><path d="M37 28q3 3 6 0" stroke="#4a3b33" stroke-width="1.6" fill="none" stroke-linecap="round"/><circle cx="31" cy="28" r="2.2" fill="#F4A9A0" opacity=".7"/><circle cx="49" cy="28" r="2.2" fill="#F4A9A0" opacity=".7"/></g></svg><svg viewBox="0 0 80 60"><path d="M40 50C30 44 18 44 8 47V15c10-3 22-3 32 3z" fill="#BFDCCB"/><path d="M40 50c10-6 22-6 32-3V15c-10-3-22-3-32 3z" fill="#D6E6F2"/><path d="M40 18v32" stroke="#8aa89a" stroke-width="1.4"/><path d="M40 18c0-8 2-12 6-15" stroke="#5f9a6f" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M46 3c6-1 9 2 8 6-5 1-8-1-8-6z" fill="#7DBB95"/><path d="M42 9c-5-3-9-1-9 3 4 2 8 1 9-3z" fill="#9FD3B0"/><circle cx="19" cy="32" r="1.8" fill="#3d5a4c"/><circle cx="29" cy="32" r="1.8" fill="#3d5a4c"/><path d="M21 36q3 3 6 0" stroke="#3d5a4c" stroke-width="1.6" fill="none" stroke-linecap="round"/><circle cx="15" cy="36" r="2.2" fill="#F4A9A0" opacity=".7"/><circle cx="33" cy="36" r="2.2" fill="#F4A9A0" opacity=".7"/></svg><svg viewBox="0 0 60 60"><path d="M30 16c-6-5-20-4-21 11-1 14 9 27 21 25 12 2 22-11 21-25-1-15-15-16-21-11z" fill="#F2A08F"/><path d="M30 16c0-6 2-9 5-11" stroke="#8a6a4a" stroke-width="2.4" fill="none" stroke-linecap="round"/><path d="M34 10c6-4 12-2 12 3-6 3-10 1-12-3z" fill="#7DBB95"/><circle cx="25" cy="32" r="1.8" fill="#4a3b33"/><circle cx="35" cy="32" r="1.8" fill="#4a3b33"/><path d="M27 36q3 3 6 0" stroke="#4a3b33" stroke-width="1.6" fill="none" stroke-linecap="round"/><circle cx="21" cy="36" r="2.2" fill="#F4A9A0" opacity=".7"/><circle cx="39" cy="36" r="2.2" fill="#F4A9A0" opacity=".7"/></svg><svg viewBox="0 0 40 40"><path d="M20 4l4.8 10.4 11.4 1.2-8.6 7.6 2.5 11.2L20 28.7l-10.1 5.7 2.5-11.2-8.6-7.6 11.4-1.2z" fill="#F6D36B" stroke="#E8B65C" stroke-width="1.5" stroke-linejoin="round"/><circle cx="16.5" cy="20" r="1.3" fill="#4a3b33"/><circle cx="23.5" cy="20" r="1.3" fill="#4a3b33"/><path d="M18 23.5q2 2 4 0" stroke="#4a3b33" stroke-width="1.2" fill="none" stroke-linecap="round"/></svg></div><div class="poster-credit">© 2026 노글라쓰</div></div>
   </div>
   </div>
 </div>
