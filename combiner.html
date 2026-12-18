@@ -3,7 +3,7 @@
 <head><meta name="color-scheme" content="only light"><style id="only-light">:root{color-scheme:only light!important}</style>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>생기부 문구 조합기</title>
+<title>자율 문구 조합기</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <style>
         @font-face {
@@ -73,13 +73,14 @@ textarea:focus,input[type=text]:focus{border-color:var(--main)}
 <div class="container">
   <div class="header">
     <div class="header-icon">🧩</div>
-    <h1>생기부 문구 조합기 <span class="sparkle">✦</span></h1>
+    <h1>자율 문구 조합기 <span class="sparkle">✦</span></h1>
     <p>칸마다 적은 문구를 순서대로 이어 붙여, 학생마다 겹치지 않는 특기사항을 만들어요.</p>
   </div>
 
   <div class="card">
     <div class="card-title"><span class="step s1">1</span> 학생 명단</div>
     <p class="card-desc">쉼표나 줄바꿈으로 나눠 적으세요. 이름이나 번호 모두 괜찮아요.</p>
+    <label class="btn small light" style="margin-bottom:10px">📂 엑셀로 명단 불러오기<input type="file" id="xfile" accept=".xlsx,.xls,.csv" hidden></label>
     <textarea id="students"></textarea>
   </div>
 
@@ -172,5 +173,24 @@ DEF.forEach(([t,l])=>addCat(t,l));info();
 </script>
 <style id="site-copyright-style">.site-copyright{position:relative;z-index:3;box-sizing:border-box;display:block;clear:both;text-align:center;margin:24px auto 16px;padding:8px 14px;color:inherit;opacity:.72;font-size:12px;line-height:1.6;font-family:"Gowun Dodum","Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow-wrap:anywhere}@media print{.site-copyright{display:none!important}}</style>
 <footer class="site-copyright" data-site-copyright>© 2026 노글라쓰 · 자체 제작 자료 | 외부 자료의 권리는 각 권리자에게 있습니다.</footer>
+<script>
+document.getElementById('xfile').addEventListener('change',function(e){
+  var f=e.target.files[0];if(!f)return;
+  if(!window.XLSX){toast('엑셀 도구를 불러오지 못했어요. 인터넷 연결을 확인해 주세요.');return}
+  var r=new FileReader();r.onload=function(){
+    try{
+      var wb=XLSX.read(new Uint8Array(r.result),{type:'array'});
+      var rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:''}).map(function(a){return a.map(function(c){return String(c).trim()})});
+      var hi=rows.findIndex(function(a){return a.some(function(c){return /이름|성명/.test(c)})}),out=[];
+      if(hi>=0){var h=rows[hi],ni=h.findIndex(function(c){return /이름|성명/.test(c)}),bi=h.findIndex(function(c){return /번호/.test(c)});
+        rows.slice(hi+1).forEach(function(a){var n=a[ni];if(n)out.push((bi>=0&&a[bi]?a[bi]+' ':'')+n)})}
+      else rows.forEach(function(a){var t=a.filter(Boolean).join(' ');if(t)out.push(t)});
+      if(!out.length){toast('명단을 찾지 못했어요');return}
+      document.getElementById('students').value=out.join('\n');toast(out.length+'명을 불러왔어요');
+    }catch(x){toast('파일을 읽지 못했어요')}
+    e.target.value='';
+  };r.readAsArrayBuffer(f);
+});
+</script>
 </body>
 </html>
