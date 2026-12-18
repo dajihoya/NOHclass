@@ -81,6 +81,22 @@ textarea:focus,input[type=text]:focus{border-color:var(--main)}
 .empty{color:var(--muted);text-align:center;padding:40px 10px}
 .toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:#fff;padding:10px 20px;border-radius:999px;opacity:0;transition:.25s;pointer-events:none;font-size:.95rem}
 .toast.show{opacity:1;transform:translateX(-50%)}
+.tcard{margin-top:20px}
+.twrap{overflow-x:auto}
+.ctab{width:100%;border-collapse:collapse;font-size:.95rem;min-width:720px}
+.ctab th{font-weight:normal;background:var(--beige-soft);padding:8px;border-bottom:1.5px solid var(--line-dark);white-space:nowrap}
+.ctab td{padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+.ctab tr.on td{background:var(--main-soft)}
+.ctab td.nm{white-space:nowrap;cursor:pointer}
+.ctab td.nm small{color:var(--muted);margin-right:4px}
+.tg{display:flex;flex-wrap:wrap;gap:4px;max-width:220px}
+.tg span{font-size:.78rem;border-radius:999px;padding:2px 8px;background:var(--c);color:#fff}
+.tg em{font-style:normal;color:var(--muted);font-size:.85rem}
+.ctab textarea{min-height:96px;font-size:.92rem;padding:8px 10px;border-radius:12px}
+.ctab td.by{white-space:nowrap;font-size:.82rem;color:var(--muted);text-align:center}
+.ctab td.by.over{color:var(--rose-d)}
+.ctab td.ac{white-space:nowrap}
+.ctab td.ac .btn{padding:5px 10px;font-size:.82rem;margin:0 0 4px}
 .foot{color:var(--muted);font-size:.85rem;text-align:center;margin-top:6px}
 @media (max-width:760px){.layout{grid-template-columns:1fr}.list{position:static}.slist{flex-direction:row;overflow-x:auto;max-height:none}.stu{width:auto;flex:none}.stu .st{display:none}}
 </style>
@@ -136,6 +152,12 @@ textarea:focus,input[type=text]:focus{border-color:var(--main)}
         <div class="note" id="note"></div>
       </div>
     </div>
+  </div>
+  <div class="card tcard" id="tcard" hidden>
+    <div class="card-title" style="justify-content:space-between"><span><span class="step s3">4</span> 반 전체 표</span>
+      <span class="row"><button class="btn small light" id="allShuffle">🔀 반 전체 표현 바꾸기</button><button class="btn small rose" id="allCopy">📋 표 전체 복사</button></span></div>
+    <p class="card-desc">위에서 학생마다 특성을 누르면 이 표에 바로 정리돼요. 이름을 누르면 그 학생으로 넘어가고, 표 안의 문장도 직접 고칠 수 있어요. '표 전체 복사'는 엑셀에 그대로 붙여 넣을 수 있어요.</p>
+    <div class="twrap"><table class="ctab"><thead><tr><th>번호</th><th>이름</th><th>고른 특성</th><th>행동특성 및 종합의견</th><th>바이트</th><th></th></tr></thead><tbody id="tbody"></tbody></table></div>
   </div>
   <p class="foot">학생 이름과 작성한 내용은 이 화면에만 있고 어디에도 저장되지 않아요. 창을 닫기 전에 꼭 엑셀로 내려받으세요. 바이트는 나이스 기준(한글 3, 영문·숫자·띄어쓰기 1, 줄바꿈 2)으로 셌어요.</p>
 </div>
@@ -218,7 +240,7 @@ $('file').onchange=e=>{const f=e.target.files[0];if(!f)return;const rd=new FileR
   rd.readAsArrayBuffer(f);e.target.value=''};
 $('reset').onclick=()=>{const r=$('reset');if(students.some(s=>s.text)&&!r._arm){r._arm=1;r.textContent='한 번 더 누르면 모두 지워져요';clearTimeout(r._t);r._t=setTimeout(()=>{r._arm=0;r.textContent='명단 다시 넣기'},3000);return}
   r._arm=0;r.textContent='명단 다시 넣기';
-  students=[];cur=-1;$('roster').classList.remove('done');$('work').hidden=true};
+  students=[];cur=-1;$('roster').classList.remove('done');$('work').hidden=true;renderTable()};
 $('export').onclick=()=>{const aoa=[['번호','이름',CFG.key,'바이트']].concat(students.map(s=>[s.no,s.name,s.text,nbytes(s.text)]));
   const ws=XLSX.utils.aoa_to_sheet(aoa);ws['!cols']=[{wch:6},{wch:10},{wch:90},{wch:8}];
   const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,CFG.key);XLSX.writeFile(wb,`${CFG.key}_${new Date().toISOString().slice(0,10)}.xlsx`)};
@@ -236,6 +258,24 @@ $('copy').onclick=()=>{const t=$('out').value;if(!t){toast('복사할 내용이 
 $('prev').onclick=()=>select(cur-1);$('next').onclick=()=>select(cur+1);
 window.addEventListener('beforeunload',e=>{if(students.some(s=>s.text)){e.preventDefault();e.returnValue=''}});
 renderCats();
+const LAB={},COL={};BANK.forEach(c=>c.traits.forEach(t=>{LAB[t.id]=t.label;COL[t.id]=c.color}));
+function renderTable(){if(!$('tbody'))return;$('tcard').hidden=!students.length;
+  $('tbody').innerHTML=students.map((s,i)=>{const b=nbytes(s.text);const tags=[...s.sel].map(k=>`<span class="c-${COL[k]}">${LAB[k]}</span>`).join('')||'<em>-</em>';
+    return `<tr class="${i===cur?'on':''}" data-i="${i}"><td class="nm" style="text-align:center">${s.no}</td><td class="nm">${esc(s.name)}</td><td><div class="tg">${tags}</div></td><td><textarea data-i="${i}">${esc(s.text)}</textarea></td><td class="by${b>CFG.limit?' over':''}">${b}B</td><td class="ac"><button class="btn small light" data-a="sh">🔀</button><br><button class="btn small rose" data-a="cp">📋</button></td></tr>`}).join('')}
+const _rl=renderList;renderList=function(){_rl();if(!document.activeElement||!document.activeElement.closest||!document.activeElement.closest('#tbody'))renderTable()};
+$('tbody').onclick=e=>{const tr=e.target.closest('tr');if(!tr)return;const i=+tr.dataset.i,s=students[i];
+  if(e.target.closest('td.nm')){select(i);$('editor').scrollIntoView({behavior:'smooth',block:'start'});return}
+  const a=e.target.closest('[data-a]');if(!a)return;
+  if(a.dataset.a==='sh'){if(!s.sel.size&&!s.memo){toast('먼저 특징을 골라 주세요');return}s.text=build(s,true);s.edited=false;if(i===cur)$('out').value=s.text,meter();renderTable();renderList();toast('표현을 바꿨어요')}
+  else{if(!s.text){toast('복사할 내용이 없어요');return}(navigator.clipboard?navigator.clipboard.writeText(s.text):Promise.reject()).then(()=>toast('복사했어요')).catch(()=>toast('복사하지 못했어요'))}};
+$('tbody').oninput=e=>{const ta=e.target.closest('textarea');if(!ta)return;const i=+ta.dataset.i,s=students[i];s.text=ta.value;s.edited=true;
+  const b=nbytes(s.text),td=ta.closest('tr').querySelector('.by');td.textContent=b+'B';td.classList.toggle('over',b>CFG.limit);
+  if(i===cur){$('out').value=s.text;meter()}_rl()};
+$('tbody').addEventListener('focusout',()=>setTimeout(()=>{if(!document.activeElement.closest('#tbody'))renderTable()},0));
+$('allShuffle').onclick=()=>{let n=0;students.forEach(s=>{if(s.sel.size||s.memo){s.text=build(s,true);s.edited=false;n++}});
+  if(!n){toast('먼저 특징을 골라 주세요');return}if(students[cur]){$('out').value=students[cur].text;meter()}renderList();toast(n+'명 표현을 바꿨어요')};
+$('allCopy').onclick=()=>{const t=students.map(s=>[s.no,s.name,'"'+s.text.replace(/"/g,'""')+'"'].join('\t')).join('\n');
+  (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('표 전체를 복사했어요')).catch(()=>toast('복사하지 못했어요'))};
 </script>
 
 <style id="site-copyright-style">.site-copyright{position:relative;z-index:3;box-sizing:border-box;display:block;clear:both;text-align:center;margin:24px auto 16px;padding:8px 14px;color:inherit;opacity:.72;font-size:12px;line-height:1.6;font-family:"Gowun Dodum","Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow-wrap:anywhere}@media print{.site-copyright{display:none!important}}</style>
