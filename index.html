@@ -37,6 +37,13 @@ body::before{content:"";position:fixed;top:0;bottom:0;left:var(--mx);width:2px;b
 .date::before{content:"";position:absolute;top:-16px;left:50%;margin-left:-11px;width:22px;height:31px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 34'%3E%3Cpath d='M12 31V18' stroke='%23A8ADB8' stroke-width='1.7' stroke-linecap='round'/%3E%3Cellipse cx='12' cy='17' rx='8.5' ry='3.1' fill='%23D99A1E'/%3E%3Cpath d='M7.6 5.6h8.8l-1.7 10h-5.4z' fill='%23FFC94D'/%3E%3Cellipse cx='12' cy='5.6' rx='6.2' ry='3.3' fill='%23FFE9A6'/%3E%3Cellipse cx='12' cy='5.2' rx='4.2' ry='1.8' fill='%23FFC94D' opacity='.35'/%3E%3Cpath d='M9.6 8l-.7 6' stroke='%23fff' stroke-opacity='.65' stroke-width='1.3' stroke-linecap='round'/%3E%3C/svg%3E") center/contain no-repeat;transform:rotate(10deg);filter:drop-shadow(2px 3px 2px rgba(0,0,0,.35))}
 .date span{display:block;font-size:24px;color:var(--ink)}
 
+/* 큰 분류 가로 탭 */
+.mtabs{display:flex;gap:10px;margin:0 0 22px;flex-wrap:wrap}
+.mtab{font:inherit;font-size:22px;color:var(--ink);-webkit-text-stroke:.4px currentColor;background:#FFFDF6;border:2px solid var(--c);border-radius:999px;padding:7px 20px 6px;cursor:pointer;box-shadow:0 3px 8px rgba(60,35,10,.18)}
+.mtab.lesson{--c:#B4A5EE}.mtab.class{--c:#7FD3AE}.mtab.other{--c:#A8C6F0}
+.mtab[aria-selected="true"]{background:var(--c)}
+.row[hidden]{display:none!important}
+@media (max-width:560px){.mtabs{gap:6px}.mtab{flex:1;font-size:17px;padding:7px 6px 6px}}
 /* 줄 제목 */
 .row{--c:#7FD3AE;--rsoft:#ECFDF5}
 .row.lesson{--c:#B4A5EE;--rsoft:#EEEAFE}
@@ -137,6 +144,12 @@ a.card b{font-weight:400;font-size:22.5px;line-height:1.25;word-break:keep-all;-
     <div class="label"><h1>노글라쓰의 업무자료실</h1><p>수업과 학급 운영을 한곳에서 열어요.</p></div>
     <p class="date">Date.<span id="today"></span></p>
   </header>
+
+  <nav class="mtabs" role="tablist" aria-label="분류">
+    <button class="mtab lesson" role="tab" data-row="lesson">수업 자료</button>
+    <button class="mtab class" role="tab" data-row="class">학급 운영</button>
+    <button class="mtab other" role="tab" data-row="other">기타 자료</button>
+  </nav>
 
   <section class="row lesson" aria-labelledby="hLesson">
     <h2 id="hLesson"><a class="hlink" href="https://dajihoya.github.io/scienceclass/" target="_blank" rel="noopener"><span class="badge" aria-hidden="true"><svg viewBox="0 0 36 36"><path d="M5 9c4.5-2.4 9-2.4 13 .8v19.4c-4-3-8.5-3.2-13-.8z" fill="#C7D2FE" stroke="#2b2f55" stroke-width="1.8" stroke-linejoin="round"/><path d="M31 9c-4.5-2.4-9-2.4-13 .8v19.4c4-3 8.5-3.2 13-.8z" fill="#E0E7FF" stroke="#2b2f55" stroke-width="1.8" stroke-linejoin="round"/><path d="M8.5 14c2.5-.9 5-.8 7 .4M8.5 18.5c2.5-.9 5-.8 7 .4" stroke="#6366F1" stroke-width="1.4" stroke-linecap="round" fill="none"/></svg></span><span class="t">수업 자료</span><span class="ext" aria-hidden="true">↗</span></a><span class="line" aria-hidden="true"></span></h2>
@@ -268,5 +281,18 @@ a.card b{font-weight:400;font-size:22.5px;line-height:1.25;word-break:keep-all;-
 </script>
 <style id="site-copyright-style">.site-copyright{position:relative;z-index:3;box-sizing:border-box;display:block;clear:both;text-align:center;margin:24px auto 16px;padding:8px 14px;color:inherit;opacity:.72;font-size:12px;line-height:1.6;font-family:"Gowun Dodum","Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow-wrap:anywhere}@media print{.site-copyright{display:none!important}}</style>
 <footer class="site-copyright" data-site-copyright>© 2026 노글라쓰 · 자체 제작 자료 | 외부 자료의 권리는 각 권리자에게 있습니다.</footer>
+<script>
+(function () {
+  var tabs = document.querySelectorAll('.mtab');
+  function show(k) {
+    tabs.forEach(function (t) { t.setAttribute('aria-selected', t.dataset.row === k); });
+    ['lesson','class','other'].forEach(function (r) { var e = document.querySelector('.row.' + r); if (e) e.hidden = r !== k; });
+    try { localStorage.setItem('nohMainTab', k); } catch (e) {}
+  }
+  tabs.forEach(function (t) { t.addEventListener('click', function () { show(t.dataset.row); }); });
+  var k = 'lesson'; try { k = localStorage.getItem('nohMainTab') || 'lesson'; } catch (e) {}
+  show(k);
+})();
+</script>
 </body>
 </html>
