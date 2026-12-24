@@ -115,9 +115,11 @@ textarea:focus,input[type=text]:focus{border-color:var(--main)}
 
   <div class="card" id="setup">
     <div class="card-title"><span class="step s2">2</span> 학년과 성취기준 고르기 <span class="cnt" id="selCount"></span></div>
-    <p class="card-desc">고른 성취기준은 반 전체 학생에게 똑같이 들어가고, 학생마다 성취도에 맞는 문장으로 바뀌어요. (2022 개정 교육과정)</p>
+    <p class="card-desc">수업한 성취기준을 모두 골라 두면 학생마다 몇 개씩 뽑아 성취도에 맞는 문장으로 만들어요. (2022 개정 교육과정)</p>
     <div class="pills" id="grades"><button data-g="1" class="on">1학년</button><button data-g="2">2학년</button><button data-g="3">3학년</button></div>
     <div id="units"></div>
+    <div class="lv" id="pickn" style="margin:14px 0 6px"><span>학생마다 쓸 개수</span><button data-n="1">1개</button><button data-n="2">2개</button><button data-n="3" class="on">3개</button><button data-n="4">4개</button><button data-n="0">전부</button></div>
+    <p class="card-desc" style="margin:0">고른 성취기준 중에서 학생마다 무작위로 뽑아 써요. '표현 바꾸기'를 누르면 성취기준도 새로 뽑아요.</p>
   </div>
   <div class="layout" id="work" hidden>
     <div class="card list">
@@ -250,6 +252,7 @@ renderCats();
 .pills,.lv{display:flex;gap:6px;padding:6px;background:var(--beige-soft);border-radius:999px;margin-bottom:14px}
 .pills button,.lv button{flex:1;border:none;background:transparent;border-radius:999px;padding:9px 8px;cursor:pointer;color:var(--muted);font-size:1.08rem}
 .pills button.on,.lv button.on{background:var(--card);color:var(--ink);box-shadow:0 3px 0 var(--line-dark)}
+@media (max-width:520px){#pickn{flex-wrap:wrap;border-radius:22px}#pickn span{flex:1 0 100%;text-align:center;padding:2px 0}#pickn button{padding:9px 2px}}
 .lv{align-items:center}.lv span{padding:0 10px 0 12px;color:var(--ink);font-size:1rem;flex:none}
 .lv button.on{background:var(--main);color:#fff;box-shadow:0 3px 0 var(--main-d)}
 .unit{border:1.5px solid var(--line);border-radius:18px;margin-bottom:10px;overflow:hidden}
@@ -279,8 +282,15 @@ function renderUnits(){const us=UNITS.filter(u=>u.g===grade);
     return `<div class="unit${i===0||n?' open':''}" data-n="${u.n}"><button class="uh"><span class="un">${u.n}</span><span class="ut">${u.name}</span><span class="uc">${n?n+'개 선택':''}</span><span class="chev">▶</span></button><div class="ub">${u.stds.map(s=>`<button class="std${csel.has(s[0])?' on':''}" data-c="${s[0]}"><span class="ck">✓</span><span><span class="cd">[${s[0]}]</span> ${stdText(s)}</span></button>`).join('')}</div></div>`}).join('');
   $('selCount').textContent=csel.size?csel.size+'개 선택':''}
 function allStds(){const a=[];UNITS.forEach(u=>u.stds.forEach(s=>{if(csel.has(s[0]))a.push(s)}));return a}
+let pickN=3;
+/* 학생마다 성취기준에 무작위 순위를 매겨 앞에서 pickN개만 씀 (다시 뽑을 때는 안 썼던 것부터) */
+function stdsOf(s,re){const all=allStds();const rk=s.rank||(s.rank={});
+  const top=()=>{all.forEach(x=>{if(rk[x[0]]==null)rk[x[0]]=Math.random()});return new Set(all.map(x=>x[0]).sort((a,b)=>rk[a]-rk[b]).slice(0,pickN))};
+  if(!pickN||all.length<=pickN)return all;
+  if(re){const old=top();all.forEach(x=>{rk[x[0]]=Math.random()+(old.has(x[0])?1:0)})}
+  const t=top();return all.filter(x=>t.has(x[0]))}
 build=function(s,reshuffle){const lv=s.level;const keep=new Set();const parts=[];const np=[];const used=new Set();if(reshuffle)s.nEdited=false;
-  if(lv){allStds().forEach(st=>{const k=lv+st[0];keep.add(k);
+  if(lv){stdsOf(s,reshuffle).forEach(st=>{const k=lv+st[0];keep.add(k);
     if(reshuffle||s.pick[k]==null||used.has(s.pick[k])){release(k,s.pick[k]);s.pick[k]=pickAvoid(k,TT[lv].length,used)}used.add(s.pick[k]);
     parts.push(`${st[1]}${eul(st[1])} ${st[2]}하며 ${TT[lv][s.pick[k]]}`);np.push(`${st[1]}${eul(st[1])} ${st[2]}하며 ${NN[lv][s.pick[k]]}`)})}
   for(const k in s.pick)if(!keep.has(k)){release(k,s.pick[k]);delete s.pick[k]}
@@ -306,6 +316,8 @@ $('units').onclick=e=>{const st=e.target.closest('.std');if(st){const c=st.datas
     st.classList.toggle('on');const u=st.closest('.unit');const n=u.querySelectorAll('.std.on').length;u.querySelector('.uc').textContent=n?n+'개 선택':'';
     $('selCount').textContent=csel.size?csel.size+'개 선택':'';rebuildAll();return}
   const h=e.target.closest('.uh');if(h)h.parentElement.classList.toggle('open')};
+$('pickn').onclick=e=>{const b=e.target.closest('button');if(!b)return;pickN=+b.dataset.n;
+  document.querySelectorAll('#pickn button').forEach(x=>x.classList.toggle('on',x===b));rebuildAll()};
 $('lv').onclick=e=>{const b=e.target.closest('button');if(!b)return;const s=students[cur];
   s.level=s.level===b.dataset.lv?null:b.dataset.lv;document.querySelectorAll('#lv button').forEach(x=>x.classList.toggle('on',x.dataset.lv===s.level));regen(false)};
 $('shuffle').onclick=()=>{const s=students[cur];if(!s.level||!csel.size){toast('성취기준과 성취도를 먼저 골라 주세요');return}regen(true);toast('표현을 바꿨어요')};
