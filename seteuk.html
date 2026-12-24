@@ -200,7 +200,9 @@ function select(i){if(i<0||i>=students.length)return;cur=i;const s=students[i];
   document.querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',s.sel.has(c.dataset.k)));
   $('memo').value=s.memo;if($('topic'))$('topic').value=s.topic;$('out').value=s.text;
   $('prev').disabled=i===0;$('next').disabled=i===students.length-1;meter();renderList();
-  const on=document.querySelector('.stu.on');if(on)on.scrollIntoView({block:'nearest',inline:'nearest'})}
+  const on=document.querySelector('.stu.on');if(on){const L=$('slist'),o=on.getBoundingClientRect(),l=L.getBoundingClientRect();/* 화면은 그대로 두고 명단 안에서만 움직임 */
+    if(o.top<l.top)L.scrollTop-=l.top-o.top;else if(o.bottom>l.bottom)L.scrollTop+=o.bottom-l.bottom;
+    if(o.left<l.left)L.scrollLeft-=l.left-o.left;else if(o.right>l.right)L.scrollLeft+=o.right-l.right}}
 
 function setRoster(list){if(!list.length){toast('학생 이름을 찾지 못했어요');return}
   students=list.map(x=>({no:x.no,name:x.name,sel:new Set(),pick:{},close:null,memo:'',topic:'',text:'',edited:false}));
@@ -308,6 +310,11 @@ $('lv').onclick=e=>{const b=e.target.closest('button');if(!b)return;const s=stud
   s.level=s.level===b.dataset.lv?null:b.dataset.lv;document.querySelectorAll('#lv button').forEach(x=>x.classList.toggle('on',x.dataset.lv===s.level));regen(false)};
 $('shuffle').onclick=()=>{const s=students[cur];if(!s.level||!csel.size){toast('성취기준과 성취도를 먼저 골라 주세요');return}regen(true);toast('표현을 바꿨어요')};
 renderUnits();renderLv();
+/* 누르다가 뒤로가기가 되어도 작성 화면에 남아 있게 함 (연달아 두 번 뒤로 가면 나감) */
+(function(){let armed=!!(history.state&&history.state.stay);
+  try{history.scrollRestoration='manual'}catch(e){}
+  document.addEventListener('click',()=>{if(armed)return;try{history.pushState({stay:1},'');armed=true}catch(e){}},true);
+  window.addEventListener('popstate',()=>{armed=!!(history.state&&history.state.stay);if(!armed)toast('한 번 더 뒤로 가면 나가요')})})();
 </script>
 <style id="site-copyright-style">.site-copyright{position:relative;z-index:3;box-sizing:border-box;display:block;clear:both;text-align:center;margin:24px auto 16px;padding:8px 14px;color:inherit;opacity:.72;font-size:12px;line-height:1.6;font-family:"Gowun Dodum","Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow-wrap:anywhere}@media print{.site-copyright{display:none!important}}</style>
 <footer class="site-copyright" data-site-copyright>© 2026 노글라쓰 · 자체 제작 자료 | 외부 자료의 권리는 각 권리자에게 있습니다.</footer>
